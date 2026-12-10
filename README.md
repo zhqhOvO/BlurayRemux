@@ -25,7 +25,7 @@ APP_PASSWORD=请替换为强密码
 ```yaml
 services:
   blurayremux:
-    build: .
+    image: zhynie/mkv-remux-web:latest
     container_name: blurayremux
     restart: unless-stopped
     ports:
@@ -34,7 +34,7 @@ services:
       APP_PASSWORD: ${APP_PASSWORD:?请先在 .env 中设置 APP_PASSWORD}
       # 可选：MakeMKV 付费注册码
       # MAKEMKV_PAID_KEY: "你的注册码"
-      # 经 HTTPS 或反向代理访问时设为 1
+      # 直接通过 HTTP 访问时设为 0；经 HTTPS 访问时设为 1
       SESSION_COOKIE_SECURE: "0"
     volumes:
       - ./data:/app/data
@@ -43,10 +43,11 @@ services:
       - /path/to/remux-output:/remux
 ```
 
-启动并构建镜像：
+拉取最新镜像并启动：
 
 ```bash
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
 
 浏览器访问 `http://服务器地址:38080`，使用 `.env` 中设置的密码登录。把蓝光目录或 ISO 放在映射到 `/bd_input` 的目录中，并在网页中按提示选择来源、提供对应的 BDInfo 文本和设置输出。
