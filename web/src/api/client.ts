@@ -54,6 +54,9 @@ function buildHDRLabel(hdrType: string | undefined, dvMergeEnabled: boolean | un
   if (dvMergeEnabled || hdr.includes('DV')) {
     return 'DV.HDR';
   }
+  if (hdr.includes('HDR10')) {
+    return 'HDR10';
+  }
   if (hdr.includes('HDR')) {
     return 'HDR';
   }

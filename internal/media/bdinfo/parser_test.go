@@ -73,7 +73,7 @@ func TestParseExtractsPlaylistAndFrontendFieldsFromTables(t *testing.T) {
 	}
 
 	expectedAudio := []string{
-		"Dolby TrueHD/Atmos Audio",
+		"Dolby TrueHD/Atmos Audio 7.1",
 		"普通话",
 		"国配简体特效",
 	}
@@ -179,7 +179,7 @@ Presentation Graphics           Japanese        30.071 kbps                    �
 	if err != nil {
 		t.Fatalf("Parse returned error: %v", err)
 	}
-	if !reflect.DeepEqual(parsed.AudioLabels, []string{"Dolby TrueHD/Atmos Audio", "日语评论音轨"}) {
+	if !reflect.DeepEqual(parsed.AudioLabels, []string{"Dolby TrueHD/Atmos Audio 7.1", "日语评论音轨"}) {
 		t.Fatalf("expected hidden audio row to be skipped, got %+v", parsed.AudioLabels)
 	}
 	if !reflect.DeepEqual(parsed.AudioLanguages, []string{"English", "Japanese"}) {
@@ -313,11 +313,35 @@ Presentation Graphics           Chinese     �
 	if parsed.Video.HDRType != "DV.HDR" {
 		t.Fatalf("expected DV.HDR type, got %q", parsed.Video.HDRType)
 	}
-	if !reflect.DeepEqual(parsed.AudioLabels, []string{"DTS-HD Master Audio", "DTS-HD Master Audio", "普通话"}) {
+	if !reflect.DeepEqual(parsed.AudioLabels, []string{"DTS-HD Master Audio 5.1", "DTS-HD Master Audio 5.1", "普通话"}) {
 		t.Fatalf("expected normalized audio labels, got %+v", parsed.AudioLabels)
 	}
 	if !reflect.DeepEqual(parsed.SubtitleLabels, []string{"German", "English", "简体中文"}) {
 		t.Fatalf("expected normalized subtitle labels, got %+v", parsed.SubtitleLabels)
+	}
+}
+
+func TestParseIncludesAudioChannelLayoutsAndPreservesHDR10(t *testing.T) {
+	raw := `Disc Title: Suzume no Tojimari 2022 V2 ULTRAHD BluRay 2160p HEVC DTS-HD MA 5.1-sGnb@CHDBits
+PLAYLIST REPORT:
+Name: 00000.MPLS
+VIDEO:
+MPEG-H HEVC Video       28425 kbps          2160p / 23.976 fps / HDR10 / BT.2020
+AUDIO:
+DTS-HD Master Audio             Japanese        3848 kbps       5.1 / 48 kHz / 3848 kbps / 24-bit
+DTS-HD Master Audio             Japanese        2044 kbps       2.0 / 48 kHz / 2044 kbps / 24-bit
+DTS-HD Master Audio             Chinese         3876 kbps       5.1 / 48 kHz / 3876 kbps / 24-bit   公映国语次时代`
+
+	parsed, err := Parse(raw)
+	if err != nil {
+		t.Fatalf("Parse returned error: %v", err)
+	}
+	if parsed.Video.HDRType != "HDR10" {
+		t.Fatalf("expected HDR10, got %q", parsed.Video.HDRType)
+	}
+	want := []string{"DTS-HD Master Audio 5.1", "DTS-HD Master Audio 2.0", "公映国语次时代"}
+	if !reflect.DeepEqual(parsed.AudioLabels, want) {
+		t.Fatalf("expected audio labels %+v, got %+v", want, parsed.AudioLabels)
 	}
 }
 
@@ -359,7 +383,7 @@ Subtitle: English / 28.388 kbps`
 	if parsed.Video.Codec != "AVC" || parsed.Video.Resolution != "1080p" {
 		t.Fatalf("expected AVC 1080p video, got %+v", parsed.Video)
 	}
-	if !reflect.DeepEqual(parsed.AudioLabels, []string{"Dolby TrueHD Audio", "LPCM Audio"}) {
+	if !reflect.DeepEqual(parsed.AudioLabels, []string{"Dolby TrueHD Audio 7.1", "LPCM Audio 7.1"}) {
 		t.Fatalf("expected two parsed audio tracks, got %+v", parsed.AudioLabels)
 	}
 	if !reflect.DeepEqual(parsed.AudioLanguages, []string{"Chinese", "Chinese"}) {

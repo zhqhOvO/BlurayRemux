@@ -142,6 +142,20 @@ func TestBuildFilenamePreservesASCIIParenthesesAndRewritesUnderscores(t *testing
 	}
 }
 
+func TestBuildFilenameStripsAtSignReleaseGroupAndKeepsHDR10(t *testing.T) {
+	draft := Draft{
+		Title: "Suzume no Tojimari 2022 V2 ULTRAHD BluRay 2160p HEVC DTS-HD MA 5.1-sGnb@CHDBits",
+		Video: VideoTrack{Resolution: "2160p", Codec: "HEVC", HDRType: "HDR10"},
+		Audio: []AudioTrack{{CodecLabel: "DTS-HD.MA.5.1", Default: true, Selected: true}},
+	}
+
+	got := BuildFilename(draft)
+	want := "Suzume no Tojimari 2022 V2 ULTRAHD BluRay.Remux 2160p HEVC DTS-HD MA 5.1 - HDR10.mkv"
+	if got != want {
+		t.Fatalf("expected %q, got %q", want, got)
+	}
+}
+
 func TestBuildFilenameDoesNotRepeatMetadataAndStripsReleaseGroup(t *testing.T) {
 	draft := Draft{
 		Title: "The.Flowers.of.War.2011.BluRay.1080p.AVC.TrueHD7.1-TTG",

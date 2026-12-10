@@ -65,9 +65,10 @@ type videoRow struct {
 }
 
 var (
-	multiSpacePattern = regexp.MustCompile(`\s{2,}`)
-	playlistPattern   = regexp.MustCompile(`(?i)\b(\d{5}\.MPLS)\b`)
-	resolutionPattern = regexp.MustCompile(`(?i)\b(\d{3,4}p)\b`)
+	multiSpacePattern       = regexp.MustCompile(`\s{2,}`)
+	playlistPattern         = regexp.MustCompile(`(?i)\b(\d{5}\.MPLS)\b`)
+	resolutionPattern       = regexp.MustCompile(`(?i)\b(\d{3,4}p)\b`)
+	audioChannelLayoutRegex = regexp.MustCompile("(?i)^\\d+(?:\\.\\d+)?(?:\\+\\d+\\s+objects)?$")
 )
 
 func Parse(rawText string) (Parsed, error) {
@@ -425,6 +426,10 @@ func buildAudioLabel(row audioRow) string {
 		return suffix
 	}
 	if codec := strings.TrimSpace(row.Codec); codec != "" {
+		layout := strings.TrimSpace(strings.SplitN(row.Description, "/", 2)[0])
+		if audioChannelLayoutRegex.MatchString(layout) {
+			return codec + " " + layout
+		}
 		return codec
 	}
 	return strings.TrimSpace(row.Language)
@@ -574,6 +579,9 @@ func inferHDRType(input string, dvDetected bool) string {
 	upper := strings.ToUpper(input)
 	if dvDetected || strings.Contains(upper, "HDR.DV") || strings.Contains(upper, "DOLBY VISION") {
 		return "DV.HDR"
+	}
+	if strings.Contains(upper, "HDR10") {
+		return "HDR10"
 	}
 	if strings.Contains(upper, "HDR") {
 		return "HDR"

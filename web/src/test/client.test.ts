@@ -31,6 +31,35 @@ describe('buildFilenamePreview', () => {
     expect(filename).toBe('Nightcrawler - 2160p.BluRay.DV.HDR.HEVC.UnknownAudio.mkv');
   });
 
+  it('preserves HDR10 in the suggested filename', () => {
+    const filename = buildFilenamePreview(
+      {
+        title: 'Suzume no Tojimari',
+        video: {
+          name: 'Main Video',
+          codec: 'HEVC',
+          resolution: '2160p',
+          hdrType: 'HDR10',
+        },
+        audio: [
+          {
+            id: 'A1',
+            sourceIndex: 0,
+            name: 'DTS-HD Master Audio 5.1',
+            language: 'jpn',
+            codecLabel: 'DTS-HD.MA.5.1',
+            selected: true,
+            default: true,
+          },
+        ],
+        subtitles: [],
+      },
+      'Suzume no Tojimari'
+    );
+
+    expect(filename).toBe('Suzume no Tojimari - 2160p.BluRay.HDR10.HEVC.DTS-HD.MA.5.1.mkv');
+  });
+
   it.each([
     {
       name: 'preserves dts hd ma alias separators exactly as provided',

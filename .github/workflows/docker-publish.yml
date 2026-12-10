@@ -40,8 +40,8 @@ jobs:
         id: image_targets
         shell: bash
         env:
-          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || vars.DOCKER }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN || secrets.DOCKER }}
           OWNER: ${{ github.repository_owner }}
           IMAGE_NAME: ${{ env.IMAGE_NAME }}
         run: |
@@ -63,8 +63,8 @@ jobs:
         if: ${{ steps.image_targets.outputs.dockerhub_enabled }}
         uses: docker/login-action@v4
         with:
-          username: ${{ vars.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          username: ${{ vars.DOCKERHUB_USERNAME || vars.DOCKER }}
+          password: ${{ secrets.DOCKERHUB_TOKEN || secrets.DOCKER }}
 
       - name: 🔐 Login to GitHub Container Registry
         uses: docker/login-action@v4

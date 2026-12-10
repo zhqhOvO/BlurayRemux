@@ -56,7 +56,7 @@ func stripReleaseGroupSuffix(title string) string {
 		return title
 	}
 	for _, r := range group {
-		if !unicode.IsLetter(r) && !unicode.IsDigit(r) {
+		if r != '@' && !unicode.IsLetter(r) && !unicode.IsDigit(r) {
 			return title
 		}
 	}
