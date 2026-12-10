@@ -4,17 +4,13 @@
 
 # 注意事项
 - 必须提供 **BDInfo 文本** 来判断播放列表和音轨、字幕轨道名称。
-- 本软件使用了Makemkv来处理蓝光盘，但Makemkv隔段时间就会更新版本，老版本会过期，[Beta key](https://forum.makemkv.com/forum/viewtopic.php?t=1053)也会过期，二者之一过期，Makemkv就无法正常工作；规避方法就是把系统日期改到过期之前。
-- Debian系统建议禁用默认的NTP同步服务，安装Chrony替代，否则Docker里面刚修改日期，systemd-timesyncd又把日期纠正了，导致Makemkv认为版本过期： `sudo systemctl disable --now systemd-timesyncd && sudo apt update && sudo apt install -y chrony`。
-- 如果上一条注意事项已经执行过，还是没解决，试试把环境变量MAKEMKV_EXPIRE_DATE设置到2026-01-01。
 - 我只测试了Debian 12/13系统，各种NAS的系统，我没测试，有问题让AI帮你排查。
 
 ## Docker运行
 
 服务端使用以下环境变量：
 - `APP_PASSWORD`（必填）：Web 应用登录密码
-- `MAKEMKV_EXPIRE_DATE`（默认：`Dockerfile中指定`）：如果设置为有效的 `YYYY-MM-DD`，且当前系统日期晚于该日期，在启动 `makemkvcon`（`guiserver` 会话）前，临时把系统日期调整到过期日期前 1 个月；命令启动满 10 秒后（或提前结束时）会恢复正常日期。此环境变量主要是为了解决Makemkv版本和Beta Key过期的问题，如果你不需要这个功能，你可以设置为2099-01-01，这样不会触发调整日期。
-- `MAKEMKV_PAID_KEY`（默认：不设置）：MakeMKV 付费注册码。设置后，容器启动时直接将该 Key 写入 `/config/settings.conf`，跳过论坛 Beta Key 获取与定时刷新任务；后端调用 `makemkvcon` 时也会忽略 `MAKEMKV_EXPIRE_DATE`，不再比较过期时间或修改宿主机系统日期。
+- `MAKEMKV_PAID_KEY`（默认：不设置）：MakeMKV 付费注册码。设置后，容器启动时直接将该 Key 写入 `/config/settings.conf`，跳过论坛 Beta Key 获取与定时刷新任务。
 - `SESSION_COOKIE_SECURE`（默认：`0`）：是否为登录会话写入 `Secure` Cookie；通过 HTTPS 或反向代理访问时可显式设为 `1`
 
 Docker Compose 示例：BDMV / ISO 通用场景：
@@ -29,10 +25,6 @@ services:
       - "38080:8080"
     environment:
       APP_PASSWORD: "你的登录密码"
-    cap_add:
-      - SYS_TIME                   # 允许容器修改宿主机系统时间
-    security_opt:
-      - seccomp=unconfined         # 某些 Docker 默认 seccomp 会拦截 date/settimeofday
     volumes:
       - ./data:/app/data           # 日志目录
       - ./config:/config           # MakeMKV 配置目录，包含 /config/settings.conf 与 /config/data/*.mmcp.xml

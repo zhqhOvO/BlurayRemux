@@ -21,11 +21,10 @@ import (
 )
 
 type App struct {
-	Config            config.Config
-	Handler           http.Handler
-	logFile           *os.File
-	remuxManager      *remux.Manager
-	playlistInspector handlers.MakeMKVPlaylistInspector
+	Config       config.Config
+	Handler      http.Handler
+	logFile      *os.File
+	remuxManager *remux.Manager
 }
 
 func New(cfg config.Config) (*App, error) {
@@ -50,18 +49,15 @@ func New(cfg config.Config) (*App, error) {
 		InputDir:  cfg.InputDir,
 		OutputDir: cfg.OutputDir,
 	}
-	makeMKVExpireDate := cfg.EffectiveMakeMKVExpireDate()
-	playlistInspector := handlers.MakeMKVPlaylistInspector{ExpireDate: makeMKVExpireDate}
 	sourcesHandler := handlers.NewSourcesHandler(
 		cfg.InputDir,
 		cfg.OutputDir,
 		scanner,
-		playlistInspector,
+		nil,
 	)
 	bdinfoHandler := handlers.NewBDInfoHandler()
 	draftsHandler := handlers.NewDraftsHandler()
 	remuxManager := remux.NewManager()
-	remuxManager.SetMakeMKVExpireDate(makeMKVExpireDate)
 	jobsHandler := handlers.NewJobsHandler(remuxManager, cfg.InputDir, cfg.OutputDir, scanner)
 
 	router := httpapi.NewRouter(httpapi.Dependencies{
@@ -83,11 +79,10 @@ func New(cfg config.Config) (*App, error) {
 	handler := withFrontend(router, filepath.Join("web", "dist"))
 
 	return &App{
-		Config:            cfg,
-		Handler:           handler,
-		logFile:           logFile,
-		remuxManager:      remuxManager,
-		playlistInspector: playlistInspector,
+		Config:       cfg,
+		Handler:      handler,
+		logFile:      logFile,
+		remuxManager: remuxManager,
 	}, nil
 }
 

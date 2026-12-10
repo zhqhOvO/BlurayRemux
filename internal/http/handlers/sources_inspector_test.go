@@ -16,10 +16,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 	"unicode/utf16"
 
-	makemkv "github.com/guowanghushifu/mkv-maker/internal/media/makemkv"
 	"github.com/guowanghushifu/mkv-maker/internal/media/makemkv/guiserver"
 	"github.com/guowanghushifu/mkv-maker/internal/remux"
 )
@@ -533,113 +531,6 @@ func readHelperRecord(t *testing.T, path string) inspectorHelperRecord {
 	return rec
 }
 
-func TestMakeMKVPlaylistInspectorAppliesDateOverrideToGuiserverCommand(t *testing.T) {
-	root := t.TempDir()
-	discRoot := filepath.Join(root, "Disc")
-	indexPath := createTestBDMVDisc(t, discRoot)
-	recordPath := filepath.Join(root, "record.json")
-
-	t.Setenv(envWantInspectorGuiserverHelper, "1")
-	t.Setenv(envInspectorHelperRecord, recordPath)
-
-	expireDate := time.Date(2026, 4, 11, 0, 0, 0, 0, time.UTC)
-	override := makemkv.NewCommandDateOverride(&expireDate).
-		WithNow(func() time.Time {
-			return time.Date(2026, 4, 12, 10, 20, 30, 0, time.UTC)
-		}).
-		WithSince(func(time.Time) time.Duration { return 1 * time.Second }).
-		WithAfter(func(time.Duration) <-chan time.Time { return make(chan time.Time) })
-
-	var calls []time.Time
-	override = override.WithSetSystemDate(func(_ context.Context, target time.Time) error {
-		calls = append(calls, target)
-		return nil
-	})
-
-	inspector := MakeMKVPlaylistInspector{
-		Binary:       os.Args[0],
-		dateOverride: override,
-	}
-	inspection, err := inspector.Inspect(context.Background(), filepath.Join(discRoot, "BDMV"), "00801.MPLS")
-	if err != nil {
-		t.Fatalf("Inspect returned error: %v", err)
-	}
-	if inspection.TitleID != 4 {
-		t.Fatalf("expected title id 4, got %d", inspection.TitleID)
-	}
-	if len(calls) != 2 {
-		t.Fatalf("expected rollback and restore around guiserver session, got %d date changes", len(calls))
-	}
-
-	rec := readHelperRecord(t, recordPath)
-	if rec.OpenFilePath != indexPath || !rec.GracefulExit {
-		t.Fatalf("unexpected helper record: %+v", rec)
-	}
-}
-
-func TestMakeMKVPlaylistInspectorSkipsDateOverrideWhenExpireDateIsNil(t *testing.T) {
-	root := t.TempDir()
-	discRoot := filepath.Join(root, "Disc")
-	createTestBDMVDisc(t, discRoot)
-
-	t.Setenv(envWantInspectorGuiserverHelper, "1")
-
-	nowCalled := false
-	setDateCalled := false
-	override := makemkv.NewCommandDateOverride(nil).
-		WithNow(func() time.Time {
-			nowCalled = true
-			return time.Now()
-		}).
-		WithAfter(func(time.Duration) <-chan time.Time {
-			t.Fatal("did not expect restore timer when expireDate is nil")
-			return nil
-		}).
-		WithSetSystemDate(func(_ context.Context, _ time.Time) error {
-			setDateCalled = true
-			return nil
-		})
-
-	inspector := MakeMKVPlaylistInspector{
-		Binary:       os.Args[0],
-		dateOverride: override,
-	}
-	inspection, err := inspector.Inspect(context.Background(), filepath.Join(discRoot, "BDMV"), "00801.MPLS")
-	if err != nil {
-		t.Fatalf("Inspect returned error: %v", err)
-	}
-	if inspection.TitleID != 4 {
-		t.Fatalf("expected title id 4, got %d", inspection.TitleID)
-	}
-	if nowCalled {
-		t.Fatal("did not expect date comparison when expireDate is nil")
-	}
-	if setDateCalled {
-		t.Fatal("did not expect system date adjustment when expireDate is nil")
-	}
-}
-
-func TestMakeMKVPlaylistInspectorUsesExpireDateFieldWhenDateOverrideUnset(t *testing.T) {
-	root := t.TempDir()
-	discRoot := filepath.Join(root, "Disc")
-	createTestBDMVDisc(t, discRoot)
-
-	t.Setenv(envWantInspectorGuiserverHelper, "1")
-
-	futureExpire := time.Now().AddDate(5, 0, 0)
-	inspector := MakeMKVPlaylistInspector{
-		Binary:     os.Args[0],
-		ExpireDate: &futureExpire,
-	}
-	inspection, err := inspector.Inspect(context.Background(), discRoot, "00801.MPLS")
-	if err != nil {
-		t.Fatalf("Inspect returned error: %v", err)
-	}
-	if inspection.TitleID != 4 {
-		t.Fatalf("expected title id 4, got %d", inspection.TitleID)
-	}
-}
-
 func TestMakeMKVPlaylistInspectorConfiguresHomeDirExpertModeProfilesAndOpenPaths(t *testing.T) {
 	t.Run("default homedir, primary profile, and BDMV root open path", func(t *testing.T) {
 		root := t.TempDir()
@@ -928,34 +819,4 @@ func TestMakeMKVPlaylistInspectorErrors(t *testing.T) {
 		}
 	})
 
-	t.Run("date override restored when OpenFile fails", func(t *testing.T) {
-		root := t.TempDir()
-		discRoot := filepath.Join(root, "Disc")
-		createTestBDMVDisc(t, discRoot)
-
-		t.Setenv(envWantInspectorGuiserverHelper, "1")
-		t.Setenv(envInspectorHelperScenario, "reject_open")
-
-		expireDate := time.Date(2026, 4, 11, 0, 0, 0, 0, time.UTC)
-		var calls []time.Time
-		override := makemkv.NewCommandDateOverride(&expireDate).
-			WithNow(func() time.Time { return time.Date(2026, 4, 12, 10, 20, 30, 0, time.UTC) }).
-			WithSince(func(time.Time) time.Duration { return time.Second }).
-			WithAfter(func(time.Duration) <-chan time.Time { return make(chan time.Time) }).
-			WithSetSystemDate(func(_ context.Context, target time.Time) error {
-				calls = append(calls, target)
-				return nil
-			})
-
-		inspector := MakeMKVPlaylistInspector{
-			Binary:       os.Args[0],
-			dateOverride: override,
-		}
-		if _, err := inspector.Inspect(context.Background(), discRoot, "00801.MPLS"); err == nil {
-			t.Fatal("expected OpenFile rejection error")
-		}
-		if len(calls) != 2 {
-			t.Fatalf("expected DateOverride rollback + restore on OpenFile error, got %d calls", len(calls))
-		}
-	})
 }

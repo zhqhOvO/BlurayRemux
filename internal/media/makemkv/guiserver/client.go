@@ -12,8 +12,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	makemkv "github.com/guowanghushifu/mkv-maker/internal/media/makemkv"
 )
 
 const defaultBinaryPath = "/opt/makemkv/bin/makemkvcon"
@@ -33,7 +31,6 @@ var (
 type Config struct {
 	Binary         string
 	HomeDir        string
-	DateOverride   makemkv.CommandDateOverride
 	IdleInterval   time.Duration
 	StartupTimeout time.Duration
 	OnLog          func(string)
@@ -115,12 +112,11 @@ type Client struct {
 	rawColl         RawTitleCollection
 	treeUpdated     bool
 
-	releaseDate func()
-	closeOnce   sync.Once
+	closeOnce sync.Once
 }
 
-// Open launches `<Binary> guiserver A0001+std`, activates DateOverride across startup,
-// performs the 3-step A0001+std handshake, and loads the interface language table.
+// Open launches `<Binary> guiserver A0001+std`, performs the 3-step A0001+std handshake,
+// and loads the interface language table.
 func Open(ctx context.Context, cfg Config) (*Client, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -131,11 +127,6 @@ func Open(ctx context.Context, cfg Config) (*Client, error) {
 
 	cfg = normalizeConfig(cfg)
 
-	releaseDate, err := beginDateOverride(ctx, cfg.DateOverride)
-	if err != nil {
-		return nil, err
-	}
-
 	cmd := exec.Command(cfg.Binary, "guiserver", ABIVersion+"+std")
 	if cfg.HomeDir != "" {
 		cmd.Env = withEnvVar(os.Environ(), "HOME", cfg.HomeDir)
@@ -143,27 +134,23 @@ func Open(ctx context.Context, cfg Config) (*Client, error) {
 
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
-		releaseDate()
 		return nil, fmt.Errorf("create stdin pipe: %w", err)
 	}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		_ = stdin.Close()
-		releaseDate()
 		return nil, fmt.Errorf("create stdout pipe: %w", err)
 	}
 	stderrPipe, err := cmd.StderrPipe()
 	if err != nil {
 		_ = stdin.Close()
 		_ = stdout.Close()
-		releaseDate()
 		return nil, fmt.Errorf("create stderr pipe: %w", err)
 	}
 
 	if err := cmd.Start(); err != nil {
 		_ = stdin.Close()
 		_ = stdout.Close()
-		releaseDate()
 		return nil, fmt.Errorf("start %s guiserver: %w", cfg.Binary, err)
 	}
 
@@ -175,7 +162,7 @@ func Open(ctx context.Context, cfg Config) (*Client, error) {
 	}()
 
 	waitDone := make(chan struct{})
-	client := newClient(cfg, cmd, stdin, stdout, waitDone, stderrBuf, releaseDate)
+	client := newClient(cfg, cmd, stdin, stdout, waitDone, stderrBuf)
 	go func() {
 		<-stderrDone
 		client.waitErr = cmd.Wait()
@@ -203,12 +190,8 @@ func OpenStreams(ctx context.Context, stdout io.ReadCloser, stdin io.WriteCloser
 	}
 
 	cfg = normalizeConfig(cfg)
-	releaseDate, err := beginDateOverride(ctx, cfg.DateOverride)
-	if err != nil {
-		return nil, err
-	}
 
-	client := newClient(cfg, nil, stdin, stdout, nil, nil, releaseDate)
+	client := newClient(cfg, nil, stdin, stdout, nil, nil)
 	if err := client.initSession(ctx); err != nil {
 		_ = client.forceClose()
 		return nil, err
@@ -238,7 +221,6 @@ func newClient(
 	stdout io.ReadCloser,
 	waitDone chan struct{},
 	stderrBuf *cappedBuffer,
-	releaseDate func(),
 ) *Client {
 	return &Client{
 		cfg:          cfg,
@@ -251,34 +233,7 @@ func newClient(
 		langTable:    make(map[uint32]string),
 		layoutValues: make(map[uint32]string),
 		drives:       make(map[uint32]DriveInfo),
-		releaseDate:  releaseDate,
 	}
-}
-
-func beginDateOverride(ctx context.Context, override makemkv.CommandDateOverride) (func(), error) {
-	if override.ExpireDate() == nil {
-		return func() {}, nil
-	}
-	started := make(chan struct{})
-	release := make(chan struct{})
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		_, _ = makemkv.RunWithCommandDateOverride(override, ctx, func(context.Context) (struct{}, error) {
-			close(started)
-			<-release
-			return struct{}{}, nil
-		})
-	}()
-	<-started
-
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			close(release)
-			<-done
-		})
-	}, nil
 }
 
 func (c *Client) initSession(ctx context.Context) error {
@@ -1149,7 +1104,7 @@ func (c *Client) CancelAllJobs(ctx context.Context) error {
 }
 
 // Close gracefully signals the backend to exit via apCallSignalExit, closes stdin,
-// waits or kills the subprocess, and restores any active DateOverride.
+// waits or kills the subprocess, and closes its streams.
 func (c *Client) Close() error {
 	var closeErr error
 	c.closeOnce.Do(func() {
@@ -1202,9 +1157,7 @@ func (c *Client) closeInternal(graceful bool) error {
 	if c.stdout != nil {
 		_ = c.stdout.Close()
 	}
-	if c.releaseDate != nil {
-		c.releaseDate()
-	}
+
 	return firstErr
 }
 

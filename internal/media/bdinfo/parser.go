@@ -107,10 +107,10 @@ func Parse(rawText string) (Parsed, error) {
 			currentSection = sectionPlaylistReport
 			foundField = true
 		case strings.HasPrefix(upperLine, "PLAYLIST:"):
-			parsed.PlaylistName = strings.TrimSpace(strings.TrimPrefix(line, "PLAYLIST:"))
+			parsed.PlaylistName = strings.TrimSpace(line[len("PLAYLIST:"):])
 			foundField = true
 		case strings.HasPrefix(upperLine, "VIDEO:"):
-			inline := strings.TrimSpace(strings.TrimPrefix(line, "VIDEO:"))
+			inline := strings.TrimSpace(line[len("VIDEO:"):])
 			if inline != "" {
 				videoRows = append(videoRows, videoRow{
 					Codec:       "Video",
@@ -122,7 +122,7 @@ func Parse(rawText string) (Parsed, error) {
 			currentSection = sectionVideo
 			foundField = true
 		case strings.HasPrefix(upperLine, "AUDIO:"):
-			inline := strings.TrimSpace(strings.TrimPrefix(line, "AUDIO:"))
+			inline := strings.TrimSpace(line[len("AUDIO:"):])
 			if inline != "" {
 				audioRows = append(audioRows, parseInlineTrackRow(inline))
 				foundField = true
@@ -137,7 +137,7 @@ func Parse(rawText string) (Parsed, error) {
 			currentSection = sectionFiles
 			foundField = true
 		case strings.HasPrefix(upperLine, "SUBTITLE:"):
-			inline := strings.TrimSpace(strings.TrimPrefix(line, "SUBTITLE:"))
+			inline := strings.TrimSpace(line[len("SUBTITLE:"):])
 			if inline != "" {
 				subtitleRows = append(subtitleRows, parseInlineSubtitleRow(inline))
 				foundField = true
@@ -424,7 +424,10 @@ func buildAudioLabel(row audioRow) string {
 	if suffix != "" {
 		return suffix
 	}
-	return strings.TrimSpace(strings.Join(compactLabelParts(row.Language, row.Codec), " "))
+	if codec := strings.TrimSpace(row.Codec); codec != "" {
+		return codec
+	}
+	return strings.TrimSpace(row.Language)
 }
 
 func buildSubtitleLabel(row subtitleRow) string {
@@ -480,18 +483,6 @@ func parseInlineSubtitleRow(body string) subtitleRow {
 		row.Description = strings.TrimSpace(strings.Join(parts[1:], "/"))
 	}
 	return row
-}
-
-func compactLabelParts(parts ...string) []string {
-	out := make([]string, 0, len(parts))
-	for _, part := range parts {
-		part = strings.TrimSpace(part)
-		if part == "" {
-			continue
-		}
-		out = append(out, part)
-	}
-	return out
 }
 
 func extractDescriptiveSuffix(description string) string {

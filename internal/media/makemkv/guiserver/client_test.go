@@ -14,8 +14,6 @@ import (
 	"sync"
 	"testing"
 	"time"
-
-	makemkv "github.com/guowanghushifu/mkv-maker/internal/media/makemkv"
 )
 
 func TestMain(m *testing.M) {
@@ -363,26 +361,11 @@ func roundTripCallback(cmd uint8, args []uint32, data []byte, scratch []byte) bo
 	return err == nil && replyCmd == CmdClientDone
 }
 
-func TestOpenSubprocessFullSessionAndDateOverride(t *testing.T) {
+func TestOpenSubprocessFullSession(t *testing.T) {
 	homeDir := filepath.Join(t.TempDir(), "config")
 	t.Setenv("GO_WANT_GUISERVER_HELPER", "1")
 	t.Setenv("GO_GUISERVER_SCENARIO", "full_session")
 	t.Setenv("GO_GUISERVER_EXPECT_HOME", homeDir)
-
-	expire := time.Date(2026, 4, 11, 0, 0, 0, 0, time.UTC)
-	now := time.Date(2026, 4, 12, 12, 0, 0, 0, time.UTC)
-	var dateMu sync.Mutex
-	var dateCalls []time.Time
-	override := makemkv.NewCommandDateOverride(&expire).
-		WithNow(func() time.Time { return now }).
-		WithSince(func(time.Time) time.Duration { return time.Second }).
-		WithAfter(func(time.Duration) <-chan time.Time { return make(chan time.Time) }).
-		WithSetSystemDate(func(_ context.Context, target time.Time) error {
-			dateMu.Lock()
-			dateCalls = append(dateCalls, target)
-			dateMu.Unlock()
-			return nil
-		})
 
 	var logs []string
 	var progress [][2]int
@@ -391,7 +374,6 @@ func TestOpenSubprocessFullSessionAndDateOverride(t *testing.T) {
 	client, err := Open(context.Background(), Config{
 		Binary:       os.Args[0],
 		HomeDir:      homeDir,
-		DateOverride: override,
 		IdleInterval: 5 * time.Millisecond,
 		OnLog: func(s string) {
 			logs = append(logs, s)
@@ -407,12 +389,6 @@ func TestOpenSubprocessFullSessionAndDateOverride(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Open error: %v", err)
 	}
-
-	dateMu.Lock()
-	if len(dateCalls) != 1 {
-		t.Fatalf("expected 1 rollback date call on Open, got %d", len(dateCalls))
-	}
-	dateMu.Unlock()
 
 	ctx := context.Background()
 	if err := client.SetSettingInt(ctx, SettingAppExpertMode, 1); err != nil {
@@ -515,11 +491,6 @@ func TestOpenSubprocessFullSessionAndDateOverride(t *testing.T) {
 	if err := client.Close(); err != nil {
 		t.Fatalf("Close error: %v", err)
 	}
-	dateMu.Lock()
-	if len(dateCalls) != 2 {
-		t.Fatalf("expected DateOverride restore on Close, got %d date changes", len(dateCalls))
-	}
-	dateMu.Unlock()
 }
 
 func TestSubprocessSaveCancelAllJobs(t *testing.T) {
@@ -552,7 +523,7 @@ func TestSubprocessSaveCancelAllJobs(t *testing.T) {
 	}
 }
 
-func TestOpenSubprocessStartupTimeoutAndBadABIRestoreDateOverride(t *testing.T) {
+func TestOpenSubprocessStartupTimeoutAndBadABI(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		scenario string
@@ -565,34 +536,12 @@ func TestOpenSubprocessStartupTimeoutAndBadABIRestoreDateOverride(t *testing.T) 
 			t.Setenv("GO_WANT_GUISERVER_HELPER", "1")
 			t.Setenv("GO_GUISERVER_SCENARIO", tc.scenario)
 
-			expire := time.Date(2026, 4, 11, 0, 0, 0, 0, time.UTC)
-			now := time.Date(2026, 4, 12, 12, 0, 0, 0, time.UTC)
-			var mu sync.Mutex
-			calls := 0
-			override := makemkv.NewCommandDateOverride(&expire).
-				WithNow(func() time.Time { return now }).
-				WithSince(func(time.Time) time.Duration { return time.Second }).
-				WithAfter(func(time.Duration) <-chan time.Time { return make(chan time.Time) }).
-				WithSetSystemDate(func(context.Context, time.Time) error {
-					mu.Lock()
-					calls++
-					mu.Unlock()
-					return nil
-				})
-
 			_, err := Open(context.Background(), Config{
 				Binary:         os.Args[0],
-				DateOverride:   override,
 				StartupTimeout: tc.timeout,
 			})
 			if err == nil {
 				t.Fatalf("expected Open(%s) to fail", tc.name)
-			}
-			mu.Lock()
-			gotCalls := calls
-			mu.Unlock()
-			if gotCalls != 2 {
-				t.Fatalf("expected DateOverride rollback + restore on Open failure, got %d calls", gotCalls)
 			}
 		})
 	}

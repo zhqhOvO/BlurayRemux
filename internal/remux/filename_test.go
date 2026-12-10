@@ -141,3 +141,17 @@ func TestBuildFilenamePreservesASCIIParenthesesAndRewritesUnderscores(t *testing
 		t.Fatalf("expected %q, got %q", want, got)
 	}
 }
+
+func TestBuildFilenameDoesNotRepeatMetadataAndStripsReleaseGroup(t *testing.T) {
+	draft := Draft{
+		Title: "The.Flowers.of.War.2011.BluRay.1080p.AVC.TrueHD7.1-TTG",
+		Video: VideoTrack{Resolution: "1080p", Codec: "AVC"},
+		Audio: []AudioTrack{{CodecLabel: "TrueHD.7.1", Default: true, Selected: true}},
+	}
+
+	got := BuildFilename(draft)
+	want := "The.Flowers.of.War.2011.BluRay.Remux.1080p.AVC.TrueHD7.1.mkv"
+	if got != want {
+		t.Fatalf("expected %q, got %q", want, got)
+	}
+}

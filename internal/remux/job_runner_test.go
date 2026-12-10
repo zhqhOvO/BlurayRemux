@@ -17,10 +17,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 	"unicode/utf16"
 
-	makemkv "github.com/guowanghushifu/mkv-maker/internal/media/makemkv"
 	"github.com/guowanghushifu/mkv-maker/internal/media/makemkv/guiserver"
 )
 
@@ -1133,21 +1131,7 @@ func TestJobRunnerExecuteSubprocessGuiserverAndPropEditBDMVSuccess(t *testing.T)
 		makemkvconBinaryPath = originalPath
 	}()
 
-	expireDate := time.Date(2026, 4, 11, 0, 0, 0, 0, time.UTC)
-	var dateMu sync.Mutex
-	var dateChanges []time.Time
-
 	jobRunner := NewJobRunner()
-	jobRunner.makeMKVDateOverride = makemkv.NewCommandDateOverride(&expireDate).
-		WithNow(func() time.Time { return time.Date(2026, 4, 12, 10, 20, 30, 0, time.UTC) }).
-		WithSince(func(time.Time) time.Duration { return time.Second }).
-		WithAfter(func(time.Duration) <-chan time.Time { return make(chan time.Time) }).
-		WithSetSystemDate(func(_ context.Context, target time.Time) error {
-			dateMu.Lock()
-			dateChanges = append(dateChanges, target)
-			dateMu.Unlock()
-			return nil
-		})
 
 	var progressMu sync.Mutex
 	var progressEvents []int
@@ -1205,13 +1189,6 @@ func TestJobRunnerExecuteSubprocessGuiserverAndPropEditBDMVSuccess(t *testing.T)
 	if len(outputEntries) != 1 || outputEntries[0].Name() != "Movie.mkv" {
 		t.Fatalf("expected only Movie.mkv in outputDir (hidden workDir cleaned up), got %v", describeDirEntries(outputDir))
 	}
-
-	// Verify DateOverride rolled back before guiserver startup and restored on Close.
-	dateMu.Lock()
-	if len(dateChanges) != 2 {
-		t.Fatalf("expected 2 date changes (rollback + restore), got %d", len(dateChanges))
-	}
-	dateMu.Unlock()
 
 	// Verify progress only recorded saving-phase updates (25, 50, 100), ignoring OpenFile's 100%.
 	progressMu.Lock()
@@ -1536,74 +1513,6 @@ func TestJobRunnerExecuteSubprocessGuiserverISOCleansUpOnPropEditFailure(t *test
 	}
 	if len(entries) != 0 {
 		t.Fatalf("expected outputDir to have no leftover hidden workDir, got %v", describeDirEntries(outputDir))
-	}
-}
-
-func TestJobRunnerSkipsDateOverrideWhenExpireDateIsNil(t *testing.T) {
-	exePath, err := os.Executable()
-	if err != nil {
-		t.Fatalf("os.Executable failed: %v", err)
-	}
-
-	root := t.TempDir()
-	isoPath := filepath.Join(root, "Movie.iso")
-	if err := os.WriteFile(isoPath, []byte("iso"), 0o644); err != nil {
-		t.Fatalf("WriteFile failed: %v", err)
-	}
-	finalPath := filepath.Join(root, "out", "Movie.mkv")
-
-	t.Setenv("GO_WANT_JOBRUNNER_GUISERVER_HELPER", "1")
-
-	originalPath := makemkvconBinaryPath
-	makemkvconBinaryPath = exePath
-	defer func() {
-		makemkvconBinaryPath = originalPath
-	}()
-
-	nowCalled := false
-	setDateCalled := false
-	jobRunner := NewJobRunner()
-	jobRunner.makeMKVDateOverride = makemkv.NewCommandDateOverride(nil).
-		WithNow(func() time.Time {
-			nowCalled = true
-			return time.Now()
-		}).
-		WithAfter(func(time.Duration) <-chan time.Time {
-			t.Fatal("did not expect restore timer when expireDate is nil")
-			return nil
-		}).
-		WithSetSystemDate(func(_ context.Context, _ time.Time) error {
-			setDateCalled = true
-			return nil
-		})
-
-	req := StartRequest{
-		SourceName:   "Movie",
-		OutputName:   "Movie.mkv",
-		OutputPath:   finalPath,
-		PlaylistName: "00801.MPLS",
-		PayloadJSON: marshalPayload(t, map[string]any{
-			"source": map[string]any{"name": "Movie", "path": isoPath, "type": "iso"},
-			"bdinfo": map[string]any{"playlistName": "00801.MPLS"},
-			"draft": map[string]any{
-				"playlistName": "00801.MPLS",
-				"video":        map[string]any{"name": "", "codec": "HEVC", "resolution": "2160p"},
-				"audio":        []any{map[string]any{"id": "A1", "sourceIndex": 0, "name": "English", "language": "eng", "selected": true}},
-				"subtitles":    []any{},
-				"makemkv":      map[string]any{"playlistName": "00801.MPLS", "titleId": 1, "audio": []any{}, "subtitles": []any{}},
-			},
-			"outputPath": finalPath,
-		}),
-	}
-
-	if _, _, err := jobRunner.Execute(context.Background(), req, nil); err != nil {
-		t.Fatalf("Execute returned error: %v", err)
-	}
-	if nowCalled {
-		t.Fatal("did not expect date comparison when expireDate is nil")
-	}
-	if setDateCalled {
-		t.Fatal("did not expect system date adjustment when expireDate is nil")
 	}
 }
 

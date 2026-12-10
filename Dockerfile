@@ -60,7 +60,6 @@ RUN mkdir -p /etc/apt/keyrings && \
 ENV APP_DATA_DIR=/app/data \
     BD_INPUT_DIR=/bd_input \
     REMUX_OUTPUT_DIR=/remux \
-    MAKEMKV_EXPIRE_DATE=2027-04-03 \
     LISTEN_ADDR=:8080 \
     LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \

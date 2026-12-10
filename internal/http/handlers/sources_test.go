@@ -494,6 +494,7 @@ func TestSourcesHandlerResolvePreservesEmptyMakeMKVAudioCodecLabelsInResponseAnd
 	var body struct {
 		Audio []struct {
 			Name       string `json:"name"`
+			Language   string `json:"language"`
 			CodecLabel string `json:"codecLabel"`
 		} `json:"audio"`
 		MakeMKV struct {
@@ -506,7 +507,7 @@ func TestSourcesHandlerResolvePreservesEmptyMakeMKVAudioCodecLabelsInResponseAnd
 	if err := json.NewDecoder(w.Body).Decode(&body); err != nil {
 		t.Fatalf("decode failed: %v", err)
 	}
-	if len(body.Audio) != 1 || body.Audio[0].Name != "English Dolby Digital Plus Audio" || body.Audio[0].CodecLabel != "" {
+	if len(body.Audio) != 1 || body.Audio[0].Name != "Dolby Digital Plus Audio" || body.Audio[0].Language != "eng" || body.Audio[0].CodecLabel != "" {
 		t.Fatalf("expected top-level audio to preserve empty MakeMKV codec label, got %+v", body.Audio)
 	}
 	if len(body.MakeMKV.Audio) != 1 || body.MakeMKV.Audio[0].Name != "English DD+ Stereo" || body.MakeMKV.Audio[0].CodecLabel != "" {

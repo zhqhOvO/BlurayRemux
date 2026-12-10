@@ -13,13 +13,11 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"time"
 	"unicode"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/guowanghushifu/mkv-maker/internal/media"
 	mediabdinfo "github.com/guowanghushifu/mkv-maker/internal/media/bdinfo"
-	makemkv "github.com/guowanghushifu/mkv-maker/internal/media/makemkv"
 	"github.com/guowanghushifu/mkv-maker/internal/media/makemkv/guiserver"
 	mediampls "github.com/guowanghushifu/mkv-maker/internal/media/mpls"
 	"github.com/guowanghushifu/mkv-maker/internal/remux"
@@ -521,10 +519,8 @@ const (
 )
 
 type MakeMKVPlaylistInspector struct {
-	Binary       string
-	HomeDir      string
-	ExpireDate   *time.Time
-	dateOverride makemkv.CommandDateOverride
+	Binary  string
+	HomeDir string
 }
 
 func (i MakeMKVPlaylistInspector) Inspect(ctx context.Context, sourcePath, playlistPath string) (MakeMKVInspection, error) {
@@ -546,10 +542,6 @@ func (i MakeMKVPlaylistInspector) Inspect(ctx context.Context, sourcePath, playl
 	if homeDir == "" {
 		homeDir = defaultMakeMKVHomeDir
 	}
-	override := i.dateOverride
-	if !override.IsConfigured() {
-		override = makemkv.NewCommandDateOverride(i.ExpireDate)
-	}
 
 	openPath, err := guiserver.ResolveOpenFilePath(sourcePath)
 	if err != nil {
@@ -557,9 +549,8 @@ func (i MakeMKVPlaylistInspector) Inspect(ctx context.Context, sourcePath, playl
 	}
 
 	client, err := guiserver.Open(ctx, guiserver.Config{
-		Binary:       binary,
-		HomeDir:      homeDir,
-		DateOverride: override,
+		Binary:  binary,
+		HomeDir: homeDir,
 	})
 	if err != nil {
 		return MakeMKVInspection{}, err

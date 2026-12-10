@@ -73,7 +73,7 @@ func TestParseExtractsPlaylistAndFrontendFieldsFromTables(t *testing.T) {
 	}
 
 	expectedAudio := []string{
-		"English Dolby TrueHD/Atmos Audio",
+		"Dolby TrueHD/Atmos Audio",
 		"普通话",
 		"国配简体特效",
 	}
@@ -179,7 +179,7 @@ Presentation Graphics           Japanese        30.071 kbps                    �
 	if err != nil {
 		t.Fatalf("Parse returned error: %v", err)
 	}
-	if !reflect.DeepEqual(parsed.AudioLabels, []string{"English Dolby TrueHD/Atmos Audio", "日语评论音轨"}) {
+	if !reflect.DeepEqual(parsed.AudioLabels, []string{"Dolby TrueHD/Atmos Audio", "日语评论音轨"}) {
 		t.Fatalf("expected hidden audio row to be skipped, got %+v", parsed.AudioLabels)
 	}
 	if !reflect.DeepEqual(parsed.AudioLanguages, []string{"English", "Japanese"}) {
@@ -313,7 +313,7 @@ Presentation Graphics           Chinese     �
 	if parsed.Video.HDRType != "DV.HDR" {
 		t.Fatalf("expected DV.HDR type, got %q", parsed.Video.HDRType)
 	}
-	if !reflect.DeepEqual(parsed.AudioLabels, []string{"German DTS-HD Master Audio", "English DTS-HD Master Audio", "普通话"}) {
+	if !reflect.DeepEqual(parsed.AudioLabels, []string{"DTS-HD Master Audio", "DTS-HD Master Audio", "普通话"}) {
 		t.Fatalf("expected normalized audio labels, got %+v", parsed.AudioLabels)
 	}
 	if !reflect.DeepEqual(parsed.SubtitleLabels, []string{"German", "English", "简体中文"}) {
@@ -321,3 +321,54 @@ Presentation Graphics           Chinese     �
 	}
 }
 
+func TestParsePlaylistPrefixCaseInsensitive(t *testing.T) {
+	parsed, err := Parse("Playlist: 00001.MPLS")
+	if err != nil {
+		t.Fatalf("Parse returned error: %v", err)
+	}
+	if parsed.PlaylistName != "00001.MPLS" {
+		t.Fatalf("expected playlist 00001.MPLS, got %q", parsed.PlaylistName)
+	}
+}
+func TestParseRecognizesTitleCaseAudioSectionAndSubtitleRows(t *testing.T) {
+	raw := `Disc Info:
+Disc Title: The.Flowers.of.War.2011.BluRay.1080p.AVC.TrueHD7.1-TTG
+Disc Size: 47,606,553,257 bytes
+Protection: AACS
+BD-Java: No
+Playlist: 00001.MPLS
+Size: 44,660,662,272 bytes
+Length: 2:25:59.625
+Total Bitrate: 40.79 Mbps
+
+Video:
+MPEG-4 AVC Video        27904 kbps          1080p / 24 fps / 16:9 / High Profile 4.1
+
+Audio:
+Dolby TrueHD Audio              Chinese         3325 kbps       7.1 / 96 kHz / 3325 kbps / 16-bit (AC3 Embedded: 5.1 / 48 kHz / 640 kbps)
+LPCM Audio                      Chinese         6144 kbps       7.1 / 48 kHz / 6144 kbps / 16-bit
+
+Subtitles:
+Subtitle: Chinese / 28.165 kbps
+Subtitle: English / 28.388 kbps`
+
+	parsed, err := Parse(raw)
+	if err != nil {
+		t.Fatalf("Parse returned error: %v", err)
+	}
+	if parsed.Video.Codec != "AVC" || parsed.Video.Resolution != "1080p" {
+		t.Fatalf("expected AVC 1080p video, got %+v", parsed.Video)
+	}
+	if !reflect.DeepEqual(parsed.AudioLabels, []string{"Dolby TrueHD Audio", "LPCM Audio"}) {
+		t.Fatalf("expected two parsed audio tracks, got %+v", parsed.AudioLabels)
+	}
+	if !reflect.DeepEqual(parsed.AudioLanguages, []string{"Chinese", "Chinese"}) {
+		t.Fatalf("expected Chinese audio languages, got %+v", parsed.AudioLanguages)
+	}
+	if !reflect.DeepEqual(parsed.SubtitleLabels, []string{"Chinese", "English"}) {
+		t.Fatalf("expected subtitle prefixes to be removed, got %+v", parsed.SubtitleLabels)
+	}
+	if !reflect.DeepEqual(parsed.SubtitleLanguages, []string{"Chinese", "English"}) {
+		t.Fatalf("expected parsed subtitle languages, got %+v", parsed.SubtitleLanguages)
+	}
+}

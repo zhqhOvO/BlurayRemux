@@ -8,8 +8,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	makemkv "github.com/guowanghushifu/mkv-maker/internal/media/makemkv"
 )
 
 var ErrTaskAlreadyRunning = errors.New("task already running")
@@ -81,21 +79,6 @@ func (m *Manager) SetOnTaskFinished(fn func(StartRequest, Task)) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.onTaskFinished = fn
-}
-
-func (m *Manager) SetMakeMKVExpireDate(expireDate *time.Time) {
-	if m == nil || m.executor == nil {
-		return
-	}
-	m.executor.makeMKVDateOverride = makemkv.NewCommandDateOverride(expireDate)
-}
-
-// MakeMKVExpireDate returns the effective expiration date configured on the job executor.
-func (m *Manager) MakeMKVExpireDate() *time.Time {
-	if m == nil || m.executor == nil {
-		return nil
-	}
-	return m.executor.makeMKVDateOverride.ExpireDate()
 }
 
 func (m *Manager) Start(req StartRequest) (Task, error) {

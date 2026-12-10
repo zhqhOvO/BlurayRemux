@@ -13,7 +13,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	makemkv "github.com/guowanghushifu/mkv-maker/internal/media/makemkv"
 	"github.com/guowanghushifu/mkv-maker/internal/media/makemkv/guiserver"
 )
 
@@ -28,7 +27,6 @@ type JobRunner struct {
 	runPropEdit           func(ctx context.Context, mkvPath string, spec PropEditSpec, onOutput func(string)) error
 	onCommandPreview      func(string)
 	onProgress            func(int)
-	makeMKVDateOverride   makemkv.CommandDateOverride
 	makeMKVHomeDir        string
 }
 
@@ -41,7 +39,6 @@ func NewJobRunner() *JobRunner {
 		cleanWorkDir:          defaultCleanWorkDir,
 		locateIntermediateMKV: defaultLocateIntermediateMKV,
 		runPropEdit:           defaultRunPropEdit,
-		makeMKVDateOverride:   makemkv.NewCommandDateOverride(nil),
 		makeMKVHomeDir:        "/config",
 	}
 	jr.runMakeMKVDirect = jr.defaultRunMakeMKVDirect
@@ -251,10 +248,9 @@ func (r *JobRunner) defaultRunMakeMKVDirect(
 	}
 
 	client, err := guiserver.Open(ctx, guiserver.Config{
-		Binary:       makemkvconBinaryPath,
-		HomeDir:      homeDir,
-		DateOverride: r.makeMKVDateOverride,
-		OnLog:        emitLogLine,
+		Binary:  makemkvconBinaryPath,
+		HomeDir: homeDir,
+		OnLog:   emitLogLine,
 		OnProgress: func(current, total int) {
 			if total <= 0 || !savingPhase.Load() {
 				return
