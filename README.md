@@ -14,12 +14,6 @@ BlurayRemux 是一个用于蓝光光盘 Remux 的 Web 工具。本项目基于 [
 
 需要安装 Docker Engine 和 Docker Compose。以下示例适用于 Linux 主机；将蓝光输入目录和输出目录改成自己的实际路径。
 
-在项目目录创建 `.env`：
-
-```dotenv
-APP_PASSWORD=请替换为强密码
-```
-
 创建 `compose.yaml`：
 
 ```yaml
@@ -31,7 +25,8 @@ services:
     ports:
       - "38080:8080"
     environment:
-      APP_PASSWORD: ${APP_PASSWORD:?请先在 .env 中设置 APP_PASSWORD}
+      # 登录密码：直接改成你自己的
+      APP_PASSWORD: "请替换为强密码"
       # 可选：MakeMKV 付费注册码
       # MAKEMKV_PAID_KEY: "你的注册码"
       # 直接通过 HTTP 访问时设为 0；经 HTTPS 访问时设为 1
@@ -39,7 +34,7 @@ services:
     volumes:
       - ./data:/app/data
       - ./config:/config
-      - /path/to/bluray:/bd_input:rshared
+      - /path/to/bluray:/bd_input
       - /path/to/remux-output:/remux
 ```
 
@@ -50,11 +45,11 @@ docker compose pull
 docker compose up -d
 ```
 
-浏览器访问 `http://服务器地址:38080`，使用 `.env` 中设置的密码登录。把蓝光目录或 ISO 放在映射到 `/bd_input` 的目录中，并在网页中按提示选择来源、提供对应的 BDInfo 文本和设置输出。
+浏览器访问 `http://服务器地址:38080`，使用 `compose.yaml` 中设置的密码登录。把蓝光目录或 ISO 放在映射到 `/bd_input` 的目录中，并在网页中按提示选择来源、提供对应的 BDInfo 文本和设置输出。
 
 ## 配置说明
 
-- `APP_PASSWORD`：必填，Web 登录密码。
+- `APP_PASSWORD`：必填，Web 登录密码，直接在 `compose.yaml` 的 `environment` 中设置。
 - `MAKEMKV_PAID_KEY`：可选。设置后，容器启动时将注册码写入 `/config/settings.conf`，不再依赖 Beta Key 获取与定时刷新。
 - `SESSION_COOKIE_SECURE`：默认为 `0`。通过 HTTPS 或 HTTPS 反向代理访问时设为 `1`。
 - `/app/data`：应用日志目录。
@@ -77,4 +72,4 @@ APP_PASSWORD='请替换为强密码' ./scripts/docker-run.sh
 
 - 请提供与来源对应的 BDInfo 文本，以便正确识别播放列表及轨道信息。
 - 项目目前仅在 Debian 12/13 上进行过测试；其他 Linux 发行版和 NAS 环境尚未完整验证。
-- `APP_PASSWORD` 和注册码请自行保管，不要提交到 Git 仓库。
+- `compose.yaml` 里的 `APP_PASSWORD` 和注册码请自行保管，不要把真实密码提交到公开仓库。
