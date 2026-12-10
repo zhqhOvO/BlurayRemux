@@ -16,7 +16,7 @@ func TestBuildFilenameIncludesHDRAndDefaultAudio(t *testing.T) {
 	}
 
 	got := BuildFilename(draft)
-	want := "Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv"
+	want := "Nightcrawler.BluRay.Remux.DV.2160p.HEVC.TrueHD.7.1.Atmos.mkv"
 	if got != want {
 		t.Fatalf("expected %q, got %q", want, got)
 	}
@@ -36,7 +36,7 @@ func TestBuildFilenameUsesSelectedAudioWhenNoSelectedDefault(t *testing.T) {
 	}
 
 	got := BuildFilename(draft)
-	want := "Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.DTS-HD.MA.5.1.mkv"
+	want := "Nightcrawler.BluRay.Remux.DV.2160p.HEVC.DTS-HD.MA.5.1.mkv"
 	if got != want {
 		t.Fatalf("expected %q, got %q", want, got)
 	}
@@ -49,19 +49,19 @@ func TestBuildFilenameUsesExistingAudioCodecLabelsWithoutRenormalizing(t *testin
 		want       string
 	}{
 		{
-			name:       "preserves dts hd ma alias separators exactly as provided",
+			name:       "keeps dts hd ma codec label as provided",
 			codecLabel: "DTS_HD.MA.5.1",
-			want:       "Nightcrawler - 2160p.BluRay.Remux.HDR.HEVC.DTS.HD.MA.5.1.mkv",
+			want:       "Nightcrawler.BluRay.Remux.HDR10.2160p.HEVC.DTS.HD.MA.5.1.mkv",
 		},
 		{
 			name:       "preserves side annotation exactly as provided",
 			codecLabel: "DD.5.1(side)",
-			want:       "Nightcrawler - 2160p.BluRay.Remux.HDR.HEVC.DD.5.1(side).mkv",
+			want:       "Nightcrawler.BluRay.Remux.HDR10.2160p.HEVC.DD.5.1(side).mkv",
 		},
 		{
 			name:       "falls back to unknown audio when codec label is empty",
 			codecLabel: "",
-			want:       "Nightcrawler - 2160p.BluRay.Remux.HDR.HEVC.UnknownAudio.mkv",
+			want:       "Nightcrawler.BluRay.Remux.HDR10.2160p.HEVC.UnknownAudio.mkv",
 		},
 	}
 
@@ -96,7 +96,7 @@ func TestBuildFilenameAddsDVWhenEnabled(t *testing.T) {
 	}
 
 	got := BuildFilename(draft)
-	want := "Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.UnknownAudio.mkv"
+	want := "Nightcrawler.BluRay.Remux.DV.2160p.HEVC.UnknownAudio.mkv"
 	if got != want {
 		t.Fatalf("expected %q, got %q", want, got)
 	}
@@ -116,7 +116,7 @@ func TestBuildFilenameSanitizesIllegalCharacters(t *testing.T) {
 	}
 
 	got := BuildFilename(draft)
-	want := "FooBar The Cut - 2160p.BluRay.Remux.HDR.HEVC.DTS-HD.MA.5.1.mkv"
+	want := "FooBar.The.Cut.BluRay.Remux.HDR10.2160p.HEVC.DTS-HD.MA.5.1.mkv"
 	if got != want {
 		t.Fatalf("expected %q, got %q", want, got)
 	}
@@ -136,7 +136,7 @@ func TestBuildFilenamePreservesASCIIParenthesesAndRewritesUnderscores(t *testing
 	}
 
 	got := BuildFilename(draft)
-	want := "Alien.(1979) - 2160p.BluRay.Remux.HDR.HEVC.DTS.HD.MA.5.1.mkv"
+	want := "Alien.(1979).BluRay.Remux.HDR10.2160p.HEVC.DTS.HD.MA.5.1.mkv"
 	if got != want {
 		t.Fatalf("expected %q, got %q", want, got)
 	}
@@ -144,13 +144,13 @@ func TestBuildFilenamePreservesASCIIParenthesesAndRewritesUnderscores(t *testing
 
 func TestBuildFilenameStripsAtSignReleaseGroupAndKeepsHDR10(t *testing.T) {
 	draft := Draft{
-		Title: "Suzume no Tojimari 2022 V2 ULTRAHD BluRay 2160p HEVC DTS-HD MA 5.1-sGnb@CHDBits",
+		Title: "Suzume no Tojimari 2022 V2 ULTRAHD BluRay 2160p HEVC DTS-HD MA 5.1-sGnB@CHDBits",
 		Video: VideoTrack{Resolution: "2160p", Codec: "HEVC", HDRType: "HDR10"},
 		Audio: []AudioTrack{{CodecLabel: "DTS-HD.MA.5.1", Default: true, Selected: true}},
 	}
 
 	got := BuildFilename(draft)
-	want := "Suzume no Tojimari 2022 V2 ULTRAHD BluRay.Remux 2160p HEVC DTS-HD MA 5.1 - HDR10.mkv"
+	want := "Suzume.no.Tojimari.2022.ULTRAHD.BluRay.Remux.HDR10.2160p.HEVC.DTS-HD.MA.5.1.mkv"
 	if got != want {
 		t.Fatalf("expected %q, got %q", want, got)
 	}
@@ -164,8 +164,35 @@ func TestBuildFilenameDoesNotRepeatMetadataAndStripsReleaseGroup(t *testing.T) {
 	}
 
 	got := BuildFilename(draft)
-	want := "The.Flowers.of.War.2011.BluRay.Remux.1080p.AVC.TrueHD7.1.mkv"
+	want := "The.Flowers.of.War.2011.BluRay.Remux.1080p.AVC.TrueHD.7.1.mkv"
 	if got != want {
 		t.Fatalf("expected %q, got %q", want, got)
+	}
+}
+
+func TestBuildFilenameDetectsDolbyVisionSpellings(t *testing.T) {
+	tests := []struct {
+		hdrType string
+		want    string
+	}{
+		{"DV", "Nightcrawler.BluRay.Remux.DV.2160p.HEVC.UnknownAudio.mkv"},
+		{"Dovi", "Nightcrawler.BluRay.Remux.DV.2160p.HEVC.UnknownAudio.mkv"},
+		{"DoVi", "Nightcrawler.BluRay.Remux.DV.2160p.HEVC.UnknownAudio.mkv"},
+		{"Dolby Vision", "Nightcrawler.BluRay.Remux.DV.2160p.HEVC.UnknownAudio.mkv"},
+		{"HDR10", "Nightcrawler.BluRay.Remux.HDR10.2160p.HEVC.UnknownAudio.mkv"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.hdrType, func(t *testing.T) {
+			draft := Draft{
+				Title: "Nightcrawler",
+				Video: VideoTrack{Resolution: "2160p", Codec: "HEVC", HDRType: tt.hdrType},
+			}
+
+			got := BuildFilename(draft)
+			if got != tt.want {
+				t.Fatalf("expected %q, got %q", tt.want, got)
+			}
+		})
 	}
 }

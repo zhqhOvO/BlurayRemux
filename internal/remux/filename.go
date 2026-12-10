@@ -12,37 +12,54 @@ func BuildFilename(d Draft) string {
 		audioLabel = track.CodecLabel
 	}
 
-	hdrLabel := d.Video.HDRType
-	if d.EnableDV && !strings.Contains(strings.ToUpper(hdrLabel), "DV") {
-		hdrLabel = "DV.HDR"
-	}
-	if strings.EqualFold(strings.TrimSpace(hdrLabel), "HDR.DV") {
-		hdrLabel = "DV.HDR"
-	}
+	raw := stripReleaseGroupSuffix(d.Title)
+	name, year := splitNameYear(raw)
+	region := extractRegionVersion(raw)
+	hdr := hdrSegment(d.Video.HDRType, d.EnableDV)
 
-	title := stripReleaseGroupSuffix(d.Title)
-	if containsFilenameTag(title, "BluRay") && !containsFilenameTag(title, "Remux") {
-		title = insertFilenameTagAfter(title, "BluRay", "Remux")
-	}
+	segments := []string{name, year, region, "BluRay", "Remux", hdr, d.Video.Resolution, d.Video.Codec, audioLabel}
+	joined := strings.Join(compact(segments), ".")
+	joined = strings.ReplaceAll(joined, " ", ".")
+	return sanitizeFilename(joined) + ".mkv"
+}
 
-	tags := []string{d.Video.Resolution, "BluRay", "Remux", hdrLabel, d.Video.Codec, audioLabel}
-	missingTags := make([]string, 0, len(tags))
-	for _, tag := range tags {
-		if strings.TrimSpace(tag) != "" && !containsFilenameTag(title, tag) {
-			missingTags = append(missingTags, tag)
-		}
-	}
+var titleYearPattern = regexp.MustCompile(`(?:[ .])((?:18|19|20)\d{2})(?:[ .]|$)`)
 
-	parts := []string{title}
-	if len(missingTags) > 0 {
-		if strings.TrimSpace(title) != "" {
-			parts[0] += " - " + missingTags[0]
-		} else {
-			parts[0] = missingTags[0]
-		}
-		parts = append(parts, missingTags[1:]...)
+func splitNameYear(title string) (string, string) {
+	m := titleYearPattern.FindStringSubmatchIndex(title)
+	if m == nil {
+		return title, ""
 	}
-	return sanitizeFilename(strings.Join(compact(parts), ".")) + ".mkv"
+	name := strings.Trim(title[:m[2]], " .-_")
+	year := title[m[2]:m[3]]
+	if name == "" {
+		return title, ""
+	}
+	return name, year
+}
+
+var regionVersionPattern = regexp.MustCompile(`(?i)\b(ULTRAHD|UHD)\b`)
+
+func extractRegionVersion(title string) string {
+	return regionVersionPattern.FindString(title)
+}
+
+func hdrSegment(hdrType string, enableDV bool) string {
+	upper := strings.ToUpper(strings.TrimSpace(hdrType))
+	if enableDV || isDolbyVision(upper) {
+		return "DV"
+	}
+	if strings.Contains(upper, "HDR") {
+		return "HDR10"
+	}
+	return ""
+}
+
+func isDolbyVision(upper string) bool {
+	return strings.Contains(upper, "DV") ||
+		strings.Contains(upper, "DOVI") ||
+		strings.Contains(upper, "DOLBY VISION") ||
+		strings.Contains(upper, "DOLBYVISION")
 }
 
 func stripReleaseGroupSuffix(title string) string {
@@ -62,6 +79,7 @@ func stripReleaseGroupSuffix(title string) string {
 	}
 	return strings.TrimRight(title[:index], " ._")
 }
+
 func filenameTagPattern(tag string) *regexp.Regexp {
 	parts := strings.FieldsFunc(tag, func(r rune) bool {
 		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
@@ -79,14 +97,6 @@ func containsFilenameTag(filename, tag string) bool {
 	return pattern != nil && pattern.MatchString(filename)
 }
 
-func insertFilenameTagAfter(filename, anchor, tag string) string {
-	matches := filenameTagPattern(anchor).FindStringSubmatchIndex(filename)
-	if len(matches) < 6 {
-		return filename
-	}
-	index := matches[5]
-	return filename[:index] + "." + tag + filename[index:]
-}
 func compact(in []string) []string {
 	out := make([]string, 0, len(in))
 	for _, item := range in {
