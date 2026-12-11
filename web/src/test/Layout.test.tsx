@@ -8,7 +8,6 @@ describe('Layout', () => {
       <Layout
         currentStep="scan"
         locale="en"
-        onToggleLocale={vi.fn()}
         context={{
           source: 'Nightcrawler Disc',
           playlist: 'Waiting',
@@ -30,7 +29,6 @@ describe('Layout', () => {
       <Layout
         currentStep="scan"
         locale="en"
-        onToggleLocale={vi.fn()}
         context={{
           source: 'Nightcrawler Disc',
           playlist: 'Waiting',
@@ -74,7 +72,6 @@ describe('Layout', () => {
       <Layout
         currentStep="review"
         locale="zh"
-        onToggleLocale={vi.fn()}
         context={{
           source: '夜行者.Nightcrawler.2014.V2.2160p.USA.Blu-ray.DV.HDR.HEVC.TrueHD.7.1.Atmos-LINMENG@CHDBits',
           playlist: '00800.MPLS',
@@ -100,7 +97,6 @@ describe('Layout', () => {
       <Layout
         currentStep="review"
         locale="zh"
-        onToggleLocale={vi.fn()}
         context={{
           source: '夜行者.Nightcrawler.2014.V2.2160p.USA.Blu-ray.DV.HDR.HEVC.TrueHD.7.1.Atmos-LINMENG@CHDBits',
           playlist: '00800.MPLS',
@@ -113,7 +109,7 @@ describe('Layout', () => {
     );
 
     expect(container.querySelectorAll('.shell-nav-index')).toHaveLength(4);
-    expect(container.querySelector('.shell-session-badge')).not.toBeNull();
+    expect(container.querySelector('.shell-session-card')).not.toBeNull();
     expect(container.querySelectorAll('.workflow-summary-card')).toHaveLength(4);
   });
 
@@ -124,7 +120,6 @@ describe('Layout', () => {
       <Layout
         currentStep="scan"
         locale="zh"
-        onToggleLocale={vi.fn()}
         context={{
           source: 'Nightcrawler Disc',
           playlist: '00800.MPLS',
@@ -147,7 +142,6 @@ describe('Layout', () => {
       <Layout
         currentStep="scan"
         locale="zh"
-        onToggleLocale={vi.fn()}
         context={{
           source: 'Nightcrawler Disc',
           playlist: '00800.MPLS',
@@ -163,7 +157,7 @@ describe('Layout', () => {
     expect(container.querySelector('.shell-session-card')).toHaveTextContent('未注入');
   });
 
-  it('shows Back to Scan before the locale toggle only on bdinfo, editor, and review steps', () => {
+  it('shows Back to Scan only on bdinfo, editor, and review steps', () => {
     const onBackToScan = vi.fn();
     const context = {
       source: 'Nightcrawler Disc',
@@ -172,7 +166,7 @@ describe('Layout', () => {
       task: 'Ready',
     };
     const { rerender } = render(
-      <Layout currentStep="scan" locale="en" onToggleLocale={vi.fn()} onBackToScan={onBackToScan} context={context}>
+      <Layout currentStep="scan" locale="en" onBackToScan={onBackToScan} context={context}>
         <div>scan body</div>
       </Layout>
     );
@@ -180,7 +174,7 @@ describe('Layout', () => {
     expect(screen.queryByRole('button', { name: /back to scan/i })).toBeNull();
 
     rerender(
-      <Layout currentStep="bdinfo" locale="en" onToggleLocale={vi.fn()} onBackToScan={onBackToScan} context={context}>
+      <Layout currentStep="bdinfo" locale="en" onBackToScan={onBackToScan} context={context}>
         <div>bdinfo body</div>
       </Layout>
     );
@@ -188,18 +182,17 @@ describe('Layout', () => {
     expect(screen.getByRole('button', { name: /back to scan/i })).toBeInTheDocument();
     expect(Array.from(document.querySelectorAll('.topbar-actions button')).map((node) => node.textContent?.trim())).toEqual([
       'Back to Scan',
-      '中文 / EN',
     ]);
 
     rerender(
-      <Layout currentStep="editor" locale="en" onToggleLocale={vi.fn()} onBackToScan={onBackToScan} context={context}>
+      <Layout currentStep="editor" locale="en" onBackToScan={onBackToScan} context={context}>
         <div>editor body</div>
       </Layout>
     );
     expect(screen.getByRole('button', { name: /back to scan/i })).toBeInTheDocument();
 
     rerender(
-      <Layout currentStep="review" locale="en" onToggleLocale={vi.fn()} onBackToScan={onBackToScan} context={context}>
+      <Layout currentStep="review" locale="en" onBackToScan={onBackToScan} context={context}>
         <div>review body</div>
       </Layout>
     );

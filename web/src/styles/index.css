@@ -1,4 +1,5 @@
 @import './tokens.css';
-@import './app-shell.css';
-@import './switch.css';
-@import './workflow-pages.css';
+@import './app-shell.css' layer(workflow);
+@import './switch.css' layer(workflow);
+@import './workflow-pages.css' layer(workflow);
+@import './whale-cartoon.css';

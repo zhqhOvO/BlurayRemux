@@ -12,6 +12,7 @@ type ReviewPageProps = {
   draft: Draft;
   outputFilename: string;
   outputPath: string;
+  onFilenameChange?: (value: string) => void;
   submitting: boolean;
   stoppingJob?: boolean;
   startDisabled: boolean;
@@ -24,17 +25,16 @@ type ReviewPageProps = {
   onSubmit: () => Promise<void> | void;
 };
 
-function renderTrackSummaryWithLocale(track: DraftTrack, locale: Locale): string {
-  const text = getMessages(locale);
-  const flags: string[] = [];
-  if (track.default) {
-    flags.push(text.review.defaultFlag);
+function renderTrackFlags(track: DraftTrack, text: ReturnType<typeof getMessages>) {
+  if (!track.default && !track.forced) {
+    return null;
   }
-  if (track.forced) {
-    flags.push(text.review.forcedFlag);
-  }
-  const suffix = flags.length > 0 ? ` [${flags.join(', ')}]` : '';
-  return `${track.name} (${track.language})${suffix}`;
+  return (
+    <>
+      {track.default ? <span className="track-flag">{text.review.defaultFlag}</span> : null}
+      {track.forced ? <span className="track-flag track-forced">{text.review.forcedFlag}</span> : null}
+    </>
+  );
 }
 
 export function ReviewPage({
@@ -44,6 +44,7 @@ export function ReviewPage({
   draft,
   outputFilename,
   outputPath,
+  onFilenameChange,
   submitting,
   stoppingJob = false,
   startDisabled,
@@ -80,17 +81,55 @@ export function ReviewPage({
         </div>
       </div>
 
+      <label className="review-filename-field" htmlFor="review-output-filename">
+        <span>{text.editor.outputFilename}</span>
+        <input
+          id="review-output-filename"
+          type="text"
+          value={outputFilename}
+          onChange={(event) => onFilenameChange?.(event.target.value)}
+        />
+      </label>
+
       <section className="review-track-panel review-section-card">
         <div className="section-heading">
           <h3>{text.review.finalTrackList}</h3>
         </div>
         <ol className="ordered-track-list">
-          <li>{text.review.video}: {draft.video.name}</li>
+          <li className="review-track-row">
+            <span className="review-kind kind-video">{text.review.video}</span>
+            <span className="review-track-copy">
+              <span className="review-track-name">{draft.video.name}</span>
+              <span className="review-track-meta">
+                <code>{draft.video.codec}</code>
+                <code>{draft.video.resolution}</code>
+                {draft.video.hdrType ? <code>{draft.video.hdrType}</code> : null}
+              </span>
+            </span>
+          </li>
           {selectedAudio.map((track) => (
-            <li key={`audio-${track.id}`}>{text.review.audio}: {renderTrackSummaryWithLocale(track, locale)}</li>
+            <li key={`audio-${track.id}`} className="review-track-row">
+              <span className="review-kind kind-audio">{text.review.audio}</span>
+              <span className="review-track-copy">
+                <span className="review-track-name">{track.name}</span>
+                <span className="review-track-meta">
+                  <code>{track.language}</code>
+                  {renderTrackFlags(track, text)}
+                </span>
+              </span>
+            </li>
           ))}
           {selectedSubtitles.map((track) => (
-            <li key={`sub-${track.id}`}>{text.review.subtitle}: {renderTrackSummaryWithLocale(track, locale)}</li>
+            <li key={`sub-${track.id}`} className="review-track-row">
+              <span className="review-kind kind-subtitle">{text.review.subtitle}</span>
+              <span className="review-track-copy">
+                <span className="review-track-name">{track.name}</span>
+                <span className="review-track-meta">
+                  <code>{track.language}</code>
+                  {renderTrackFlags(track, text)}
+                </span>
+              </span>
+            </li>
           ))}
         </ol>
       </section>

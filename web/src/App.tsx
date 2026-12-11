@@ -1,5 +1,5 @@
 import { Layout } from './components/Layout';
-import { Button } from './components/Button';
+import { WhaleCredit } from './components/WhaleMascot';
 import { LoginPage } from './features/auth/LoginPage';
 import { BDInfoPage } from './features/bdinfo/BDInfoPage';
 import { TrackEditorPage } from './features/draft/TrackEditorPage';
@@ -9,32 +9,29 @@ import { useRemuxWorkflow } from './useRemuxWorkflow';
 
 function App() {
   const workflow = useRemuxWorkflow();
+  const locale = 'zh' as const;
 
   if (workflow.step === 'login') {
     return (
-      <div className="login-state">
-        <div className="login-state-actions">
-          <Button variant="subtle" className="locale-toggle" onClick={workflow.toggleLocale}>
-            {workflow.locale === 'zh' ? '中文 / EN' : 'EN / 中文'}
-          </Button>
-        </div>
-        <LoginPage locale={workflow.locale} onSuccess={workflow.handleLogin} error={workflow.loginError} />
+      <div className="login-state"><LoginPage locale={locale} onSuccess={workflow.handleLogin} error={workflow.loginError} />
+        <footer className="login-credits"><WhaleCredit locale={locale} /></footer>
       </div>
     );
   }
 
-  return (
+   return (
     <Layout
       currentStep={workflow.currentStep}
-      locale={workflow.locale}
-      onToggleLocale={workflow.toggleLocale}
+      locale={locale}
       onBackToScan={workflow.handleStartNextRemux}
       backToScanDisabled={workflow.currentJob?.status === 'running'}
+      source={workflow.selectedSource}
+      draft={workflow.draft}
       context={workflow.layoutContext}
     >
       {workflow.step === 'scan' ? (
         <ScanPage
-          locale={workflow.locale}
+          locale={locale}
           loading={workflow.scanning}
           error={workflow.scanError}
           sources={workflow.sources}
@@ -47,7 +44,7 @@ function App() {
 
       {workflow.step === 'bdinfo' && workflow.selectedSource ? (
         <BDInfoPage
-          locale={workflow.locale}
+          locale={locale}
           source={workflow.selectedSource}
           bdinfoText={workflow.bdinfoText}
           parsed={workflow.parsedBDInfo}
@@ -61,9 +58,9 @@ function App() {
 
       {workflow.step === 'editor' && workflow.draft ? (
         <TrackEditorPage
-          locale={workflow.locale}
+          locale={locale}
           draft={workflow.draft}
-          filenamePreview={workflow.filenamePreview}
+          originalTitle={workflow.parsedBDInfo?.discTitle?.trim() || workflow.selectedSource?.name}
           outputFilename={workflow.outputFilename}
           onFilenameChange={workflow.updateOutputFilename}
           onChange={workflow.updateDraft}
@@ -74,12 +71,13 @@ function App() {
 
       {workflow.step === 'review' && workflow.selectedSource && workflow.parsedBDInfo && workflow.draft ? (
         <ReviewPage
-          locale={workflow.locale}
+          locale={locale}
           source={workflow.selectedSource}
           bdinfo={workflow.parsedBDInfo}
           draft={workflow.draft}
           outputFilename={workflow.outputFilename || workflow.filenamePreview}
           outputPath={workflow.outputPath}
+          onFilenameChange={workflow.updateOutputFilename}
           submitting={workflow.submittingJob}
           stoppingJob={workflow.stoppingJob}
           startDisabled={workflow.currentJob?.status === 'running'}

@@ -141,40 +141,34 @@ function installUnauthorizedFetchMock() {
 
 async function goToReviewStep() {
   fireEvent.change(screen.getByLabelText(/密码/i), { target: { value: 'secret' } });
-  fireEvent.click(screen.getByRole('button', { name: /继续/i }));
+  fireEvent.click(screen.getByRole('button', { name: /登录/i }));
   await screen.findByRole('heading', { name: /扫描片源/i });
 
-  fireEvent.click(screen.getByRole('button', { name: /中文 \/ EN/i }));
-  await screen.findByRole('heading', { name: /scan sources/i });
+  fireEvent.click(screen.getByRole('button', { name: /扫描片源/ }));
+  await screen.findByLabelText(/选择 Nightcrawler Disc/i);
+  fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
 
-  fireEvent.click(screen.getByRole('button', { name: /scan sources/i }));
-  await screen.findByLabelText(/select nightcrawler disc/i);
-  fireEvent.click(screen.getByRole('button', { name: /continue to bdinfo/i }));
-
-  await screen.findByRole('heading', { name: /required bdinfo/i });
-  fireEvent.change(screen.getByPlaceholderText(/paste full bdinfo text here/i), {
+  await screen.findByRole('heading', { name: /BDInfo信息/i });
+  fireEvent.change(screen.getByPlaceholderText(/请在这里粘贴完整 BDInfo 文本/i), {
     target: { value: 'PLAYLIST REPORT' },
   });
-  fireEvent.click(screen.getByRole('button', { name: /parse bdinfo and continue/i }));
+  fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
 
-  await screen.findByRole('heading', { name: /track editor/i });
-  fireEvent.click(screen.getByRole('button', { name: /continue to review/i }));
-  await screen.findByRole('heading', { name: /^review$/i, level: 2 });
+  await screen.findByRole('heading', { name: /轨道编辑器/ });
+  fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
+  await screen.findByRole('heading', { name: /^预览$/, level: 2 });
 }
 
 async function goToBDInfoStep() {
   fireEvent.change(screen.getByLabelText(/密码/i), { target: { value: 'secret' } });
-  fireEvent.click(screen.getByRole('button', { name: /继续/i }));
+  fireEvent.click(screen.getByRole('button', { name: /登录/i }));
   await screen.findByRole('heading', { name: /扫描片源/i });
 
-  fireEvent.click(screen.getByRole('button', { name: /中文 \/ EN/i }));
-  await screen.findByRole('heading', { name: /scan sources/i });
+  fireEvent.click(screen.getByRole('button', { name: /扫描片源/ }));
+  await screen.findByLabelText(/选择 Nightcrawler Disc/i);
+  fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
 
-  fireEvent.click(screen.getByRole('button', { name: /scan sources/i }));
-  await screen.findByLabelText(/select nightcrawler disc/i);
-  fireEvent.click(screen.getByRole('button', { name: /continue to bdinfo/i }));
-
-  await screen.findByRole('heading', { name: /required bdinfo/i });
+  await screen.findByRole('heading', { name: /BDInfo信息/i });
 }
 
 afterEach(() => {
@@ -184,10 +178,10 @@ afterEach(() => {
 });
 
 describe('App', () => {
-  it('renders the application shell title', () => {
+  it('renders the application login title', () => {
     installFetchMock({ currentJob: null, currentLog: '' });
     render(<App />);
-    expect(screen.getByRole('heading', { name: /登录/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Deep Remux/i })).toBeInTheDocument();
     expect(document.querySelector('.admin-shell')).toBeNull();
   });
 
@@ -231,7 +225,7 @@ describe('App', () => {
     render(<App />);
 
     fireEvent.change(screen.getByLabelText(/密码/i), { target: { value: 'secret' } });
-    fireEvent.click(screen.getByRole('button', { name: /继续/i }));
+    fireEvent.click(screen.getByRole('button', { name: /登录/i }));
     await screen.findByRole('heading', { name: /扫描片源/i });
 
     fireEvent.click(screen.getByRole('button', { name: /扫描片源/i }));
@@ -271,10 +265,10 @@ describe('App', () => {
     render(<App />);
 
     await goToBDInfoStep();
-    fireEvent.change(screen.getByPlaceholderText(/paste full bdinfo text here/i), {
+    fireEvent.change(screen.getByPlaceholderText(/请在这里粘贴完整 BDInfo 文本/i), {
       target: { value: 'not bdinfo' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /parse bdinfo and continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
 
     expect(await screen.findByText('missing playlist name')).toBeInTheDocument();
   });
@@ -316,44 +310,34 @@ describe('App', () => {
     render(<App />);
 
     await goToBDInfoStep();
-    fireEvent.change(screen.getByPlaceholderText(/paste full bdinfo text here/i), {
+    fireEvent.change(screen.getByPlaceholderText(/请在这里粘贴完整 BDInfo 文本/i), {
       target: { value: 'PLAYLIST REPORT' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /parse bdinfo and continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
 
     expect(await screen.findByText('playlist does not exist in selected source')).toBeInTheDocument();
   });
 
-  it('defaults to Chinese and persists the selected locale', async () => {
-    installFetchMock({ currentJob: null, currentLog: '' });
-    render(<App />);
-
-    expect(screen.getByRole('heading', { name: /登录/i })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /中文 \/ EN/i }));
-
-    expect(await screen.findByRole('heading', { name: /Login/i })).toBeInTheDocument();
-    expect(window.localStorage.getItem(localeStorageKey)).toBe('en');
-  });
-
-  it('restores the saved locale from localStorage on load', () => {
+  it('always renders Chinese and no longer exposes a language switch', () => {
     window.localStorage.setItem(localeStorageKey, 'en');
     installFetchMock({ currentJob: null, currentLog: '' });
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: /Login/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /continue/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Deep Remux/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /登录/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /中文 \/ EN/i })).toBeNull();
   });
 
   it('keeps login outside the admin shell and renders the shell only after authentication', async () => {
     installFetchMock({ currentJob: null, currentLog: '' });
     const view = render(<App />);
 
-    expect(screen.getByRole('heading', { name: /登录/i }).closest('.login-screen')).not.toBeNull();
-    expect(screen.getByRole('button', { name: /中文 \/ EN/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Deep Remux/i }).closest('.login-screen')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: /中文 \/ EN/i })).toBeNull();
     expect(document.querySelector('.admin-shell')).toBeNull();
 
     fireEvent.change(screen.getByLabelText(/密码/i), { target: { value: 'secret' } });
-    fireEvent.click(screen.getByRole('button', { name: /继续/i }));
+    fireEvent.click(screen.getByRole('button', { name: /登录/i }));
 
     await screen.findByRole('heading', { name: /扫描片源/i });
     expect(document.querySelector('.admin-shell')).not.toBeNull();
@@ -367,7 +351,7 @@ describe('App', () => {
     const view = render(<App />);
 
     fireEvent.change(screen.getByLabelText(/密码/i), { target: { value: 'secret' } });
-    fireEvent.click(screen.getByRole('button', { name: /继续/i }));
+    fireEvent.click(screen.getByRole('button', { name: /登录/i }));
     await screen.findByRole('heading', { name: /扫描片源/i });
     expect(window.localStorage.getItem(tokenStorageKey)).toBe('session');
 
@@ -394,14 +378,14 @@ describe('App', () => {
     const view = render(<App />);
 
     await goToReviewStep();
-    await screen.findByText(/current remux/i);
+    await screen.findByText(/当前任务/);
 
     view.unmount();
     render(<App />);
 
-    expect(await screen.findByRole('heading', { name: /^review$/i, level: 2 })).toBeInTheDocument();
-    expect(await screen.findByText(/current remux/i)).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: /scan sources/i })).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^预览$/, level: 2 })).toBeInTheDocument();
+    expect(await screen.findByText(/当前任务/)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /扫描片源/ })).not.toBeInTheDocument();
   });
 
   it('shows submit failure message on review when start remux request fails', async () => {
@@ -409,7 +393,7 @@ describe('App', () => {
     render(<App />);
 
     await goToReviewStep();
-    fireEvent.click(screen.getByRole('button', { name: /start remux/i }));
+    fireEvent.click(screen.getByRole('button', { name: /开始REMUX/i }));
 
     expect(await screen.findByText(/request failed with status 409/i)).toBeInTheDocument();
   });
@@ -433,7 +417,7 @@ describe('App', () => {
     installUnauthorizedFetchMock();
     render(<App />);
 
-    expect(await screen.findByRole('heading', { name: /登录/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Deep Remux/i })).toBeInTheDocument();
     expect(window.localStorage.getItem(tokenStorageKey)).toBeNull();
     expect(window.localStorage.getItem(workflowStorageKey)).toBeNull();
   });
@@ -486,14 +470,14 @@ describe('App', () => {
     });
     render(<App />);
 
-    expect(await screen.findByRole('heading', { name: /^review$/i, level: 2 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^预览$/, level: 2 })).toBeInTheDocument();
     expect(await screen.findByText(/old log line/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /start remux/i }));
+    fireEvent.click(screen.getByRole('button', { name: /开始REMUX/i }));
 
     await waitFor(() => {
       expect(screen.queryByText(/old log line/i)).not.toBeInTheDocument();
-      expect(screen.queryByText(/current remux/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/当前任务/)).not.toBeInTheDocument();
     });
 
     releaseSubmit();
@@ -531,7 +515,7 @@ describe('App', () => {
     });
     render(<App />);
 
-    expect(await screen.findByRole('heading', { name: /track editor/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /轨道编辑器/ })).toBeInTheDocument();
     await waitFor(() => {
       expect(
         fetchMock.mock.calls.filter(([input]) =>
@@ -543,9 +527,9 @@ describe('App', () => {
       await Promise.resolve();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /continue to review/i }));
-    expect(await screen.findByRole('heading', { name: /^review$/i, level: 2 })).toBeInTheDocument();
-    expect(screen.queryByText(/current remux/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
+    expect(await screen.findByRole('heading', { name: /^预览$/, level: 2 })).toBeInTheDocument();
+    expect(screen.queryByText(/当前任务/)).not.toBeInTheDocument();
     expect(screen.queryByText(/old log line/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
@@ -570,12 +554,12 @@ describe('App', () => {
     render(<App />);
 
     await goToReviewStep();
-    fireEvent.click(screen.getByRole('button', { name: /start remux/i }));
+    fireEvent.click(screen.getByRole('button', { name: /开始REMUX/i }));
 
-    await screen.findByText(/current remux/i);
-    expect((await screen.findAllByText(/succeeded/i)).length).toBeGreaterThan(0);
+    await screen.findByText(/当前任务/);
+    expect((await screen.findAllByText(/已完成/)).length).toBeGreaterThan(0);
     expect(await screen.findByText(/remux completed/i)).toBeInTheDocument();
-    expect(screen.queryByText(/waiting for log output/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/等待日志输出/)).not.toBeInTheDocument();
   });
 
   it('hydrates terminal tasks with command preview and 100 percent progress', async () => {
@@ -600,9 +584,9 @@ describe('App', () => {
     render(<App />);
 
     await goToReviewStep();
-    fireEvent.click(screen.getByRole('button', { name: /start remux/i }));
+    fireEvent.click(screen.getByRole('button', { name: /开始REMUX/i }));
 
-    await screen.findByText(/current remux/i);
+    await screen.findByText(/当前任务/);
     expect(await screen.findByText('100%')).toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
     expect(screen.getByText(/mkvmerge/i)).toBeInTheDocument();
@@ -626,8 +610,8 @@ describe('App', () => {
 
     await goToReviewStep();
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /start remux/i })).toBeDisabled();
-      expect(screen.getByRole('button', { name: /start next remux/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /开始REMUX/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /开始新的REMUX/i })).toBeDisabled();
     });
   });
 
@@ -650,7 +634,7 @@ describe('App', () => {
 
     await goToReviewStep();
 
-    await screen.findByText(/current remux/i);
+    await screen.findByText(/当前任务/);
     expect(await screen.findByText('7%')).toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '7');
     expect(screen.getByText(/mkvmerge/i)).toBeInTheDocument();
@@ -673,12 +657,12 @@ describe('App', () => {
     render(<App />);
 
     await goToReviewStep();
-    fireEvent.click(screen.getByRole('button', { name: /start next remux/i }));
+    fireEvent.click(screen.getByRole('button', { name: /开始新的REMUX/i }));
 
-    await screen.findByRole('heading', { name: /scan sources/i });
-    const sourceRadio = await screen.findByLabelText(/select nightcrawler disc/i);
-    expect(screen.queryByRole('heading', { name: /^review$/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /continue to bdinfo/i })).toBeDisabled();
+    await screen.findByRole('heading', { name: /扫描片源/ });
+    const sourceRadio = await screen.findByLabelText(/选择 Nightcrawler Disc/i);
+    expect(screen.queryByRole('heading', { name: /^预览$/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /下一步/ })).toBeDisabled();
     expect(sourceRadio).not.toBeChecked();
   });
 
@@ -698,16 +682,16 @@ describe('App', () => {
     render(<App />);
 
     await goToBDInfoStep();
-    fireEvent.change(screen.getByPlaceholderText(/paste full bdinfo text here/i), {
+    fireEvent.change(screen.getByPlaceholderText(/请在这里粘贴完整 BDInfo 文本/i), {
       target: { value: 'PLAYLIST REPORT' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /back to scan/i }));
+    fireEvent.click(screen.getByRole('button', { name: /返回扫描/i }));
 
-    await screen.findByRole('heading', { name: /scan sources/i });
-    const sourceRadio = await screen.findByLabelText(/select nightcrawler disc/i);
-    expect(screen.queryByRole('heading', { name: /required bdinfo/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /continue to bdinfo/i })).toBeDisabled();
+    await screen.findByRole('heading', { name: /扫描片源/ });
+    const sourceRadio = await screen.findByLabelText(/选择 Nightcrawler Disc/i);
+    expect(screen.queryByRole('heading', { name: /BDInfo信息/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /下一步/ })).toBeDisabled();
     expect(sourceRadio).not.toBeChecked();
   });
 
@@ -719,12 +703,12 @@ describe('App', () => {
 
     expect(document.querySelector('.shell-nav')).not.toBeNull();
     expect(document.querySelector('.workflow-page-aside')).toBeNull();
-    expect(document.querySelector('.workflow-summary-row[aria-label="Current Session"]')).not.toBeNull();
+    expect(document.querySelector('.workflow-summary-row[aria-label="当前会话"]')).not.toBeNull();
     expect(document.querySelectorAll('.context-card')).toHaveLength(0);
     const summaryLabels = Array.from(document.querySelectorAll('.workflow-summary-row .summary-label')).map((node) =>
       node.textContent?.trim()
     );
-    expect(summaryLabels).toEqual(['Selected Source', 'Playlist', 'Output', 'Task State']);
+    expect(summaryLabels).toEqual(['已选片源', '播放列表', '输出', '任务状态']);
     expect(document.querySelectorAll('.workflow-summary-card.summary-card-wide')).toHaveLength(2);
     expect(document.querySelectorAll('.workflow-summary-card.summary-card-compact')).toHaveLength(2);
     const summaryValues = Array.from(document.querySelectorAll('.workflow-summary-row .summary-value'));

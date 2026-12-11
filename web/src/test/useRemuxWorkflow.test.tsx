@@ -129,7 +129,7 @@ describe('useRemuxWorkflow', () => {
       expect(result.current.layoutContext.source).toBe('Nightcrawler Disc');
       expect(result.current.layoutContext.playlist).toBe('00800.MPLS');
       expect(result.current.layoutContext.output).toBe('Nightcrawler - 2160p.mkv');
-      expect(result.current.layoutContext.task).toBe('Ready');
+      expect(result.current.layoutContext.task).toBe('就绪');
     });
   });
 
@@ -167,7 +167,7 @@ describe('useRemuxWorkflow', () => {
 
     await waitFor(() => {
       expect(result.current.currentJob?.status).toBe('running');
-      expect(result.current.layoutContext.task).toBe('Running');
+      expect(result.current.layoutContext.task).toBe('进行中');
     });
     expect(JSON.parse(window.localStorage.getItem(workflowStorageKey) ?? '{}').currentJobId).toBe(
       'job-123',
@@ -301,7 +301,7 @@ describe('useRemuxWorkflow', () => {
 
     expect(result.current.currentJob).toBeNull();
     expect(result.current.currentJobLog).toBe('');
-    expect(result.current.layoutContext.task).toBe('Ready');
+    expect(result.current.layoutContext.task).toBe('就绪');
 
     expect(remuxCompletionAlertMock.playRemuxCompletionChime).not.toHaveBeenCalled();
     expect(remuxCompletionAlertMock.showRemuxCompletionNotification).not.toHaveBeenCalled();
@@ -566,8 +566,8 @@ describe('useRemuxWorkflow', () => {
     expect(remuxCompletionAlertMock.playRemuxCompletionChime).toHaveBeenCalledTimes(1);
     expect(remuxCompletionAlertMock.showRemuxCompletionNotification).toHaveBeenCalledTimes(1);
     expect(remuxCompletionAlertMock.showRemuxCompletionNotification).toHaveBeenCalledWith({
-      title: 'Remux completed',
-      body: 'Output ready: Nightcrawler - 2160p.mkv',
+      title: 'Remux 已完成',
+      body: '输出已就绪：Nightcrawler - 2160p.mkv',
     });
 
     await act(async () => {
@@ -769,10 +769,6 @@ describe('useRemuxWorkflow', () => {
 
     await act(async () => {
       await result.current.handleSubmitJob();
-    });
-
-    await act(async () => {
-      result.current.toggleLocale();
     });
 
     currentStatus = 'succeeded';
@@ -1648,7 +1644,7 @@ describe('useRemuxWorkflow', () => {
     });
 
     await waitFor(() => {
-      expect(result.current.submitError).toBe('Failed to stop remux job.');
+      expect(result.current.submitError).toBe('停止转封装任务失败。');
     });
   });
 

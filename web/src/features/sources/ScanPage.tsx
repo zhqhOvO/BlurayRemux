@@ -76,7 +76,8 @@ export function ScanPage({
       </div>
       {error ? <p className="error-text">{error}</p> : null}
       {sources.length === 0 ? (
-        <div className="empty-state">
+        <div className="empty-state scan-empty-state">
+          <span className="scan-empty-illustration" aria-hidden="true" />
           <p className="muted-text">{text.scan.empty}</p>
         </div>
       ) : (

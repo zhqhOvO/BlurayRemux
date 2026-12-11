@@ -1,0 +1,15 @@
+Deep Remux · 蓝色大肥鱼主题 / Big Blue Whale theme
+
+鲸鱼娘角色立绘 / Chibi character art
+作者 / Author: YunYueSama
+仓库 / Repository: https://github.com/YunYueSama/codex-deepseek-pet
+版本 / Revision: f39d905e356e21362c0584cde59271c67fb40baa
+
+hello.webp、reading.webp、ready.webp 取自该项目 assets/whale/v4 下的 actions-512.webp 和 work-feedback-512.webp。
+本主题提取了三个静态动作帧，裁去透明留白、调整大小并重新编码为 WebP。
+These three illustrations are cropped, resized and re-encoded still frames from the credited project.
+
+完整许可 / Full license: LICENSE.txt
+上游素材说明 / Upstream asset notes: ASSET_LICENSE.md
+
+mark.png 是为本主题绘制的小蓝鲸图标。鲸鱼娘立绘为社区创作。

@@ -15,7 +15,7 @@ import {
 type TrackEditorPageProps = {
   locale?: Locale;
   draft: Draft;
-  filenamePreview?: string;
+  originalTitle?: string;
   outputFilename?: string;
   onFilenameChange?: (value: string) => void;
   onChange: (next: Draft) => void;
@@ -40,7 +40,7 @@ function moveTrackByOffset(tracks: DraftTrack[], trackId: string, offset: -1 | 1
 export function TrackEditorPage({
   locale = 'zh',
   draft,
-  filenamePreview,
+  originalTitle,
   outputFilename,
   onFilenameChange,
   onChange,
@@ -268,55 +268,38 @@ export function TrackEditorPage({
       </div>
 
       <div className="editor-overview-grid">
-        <div className="editor-overview-pair">
-          <article className="editor-overview-card editor-section-card">
-            <div className="stack editor-field-full">
-              <label htmlFor="draft-title">{text.editor.titleLabel}</label>
-              <input
-                id="draft-title"
-                type="text"
-                value={draft.title || ''}
-                onChange={(event) => updateTitle(event.target.value)}
-              />
-              <p className="editor-meta-line">{text.editor.titleHint}</p>
-            </div>
-          </article>
+        <article className="editor-overview-card editor-file-card editor-section-card">
+          <div className="editor-original-title-block">
+            <span className="editor-field-label">{text.editor.originalTitle}</span>
+            <p className="editor-original-title">{originalTitle || draft.title || 'Untitled'}</p>
+          </div>
+          <div className="stack editor-field-full">
+            <label htmlFor="output-filename">{text.editor.outputFilename}</label>
+            <input
+              id="output-filename"
+              type="text"
+              value={outputFilename || ''}
+              onChange={(event) => onFilenameChange?.(event.target.value)}
+            />
+            <p className="editor-meta-line">{text.editor.filenameHint}</p>
+          </div>
+        </article>
 
-          <article className="editor-overview-card editor-section-card">
-            <div className="stack editor-field-full">
-              <label htmlFor="video-track-name">{text.editor.videoTrackNameLabel}</label>
-              <input
-                id="video-track-name"
-                type="text"
-                value={draft.video.name}
-                onChange={(event) => updateVideoName(event.target.value)}
-              />
-            </div>
-            <p className="editor-meta-line">
-              {text.editor.videoSourceAttributes}: {draft.video.codec} / {draft.video.resolution}
-              {hdrLabel ? ` / ${hdrLabel}` : ''}
-            </p>
-          </article>
-        </div>
-
-        {typeof filenamePreview === 'string' ? (
-          <article className="editor-overview-card editor-overview-card-wide editor-section-card">
-            <p>
-              <strong>{text.editor.liveFilenamePreview}:</strong> {filenamePreview}
-            </p>
-            {onFilenameChange ? (
-              <div className="stack">
-                <label htmlFor="output-filename">{text.editor.outputFilename}</label>
-                <input
-                  id="output-filename"
-                  type="text"
-                  value={outputFilename || ''}
-                  onChange={(event) => onFilenameChange(event.target.value)}
-                />
-              </div>
-            ) : null}
-          </article>
-        ) : null}
+        <article className="editor-overview-card editor-video-card editor-section-card">
+          <div className="stack editor-field-full">
+            <label htmlFor="video-track-name">{text.editor.videoTrackNameLabel}</label>
+            <input
+              id="video-track-name"
+              type="text"
+              value={draft.video.name}
+              onChange={(event) => updateVideoName(event.target.value)}
+            />
+          </div>
+          <p className="editor-meta-line">
+            {text.editor.videoSourceAttributes}: {draft.video.codec} / {draft.video.resolution}
+            {hdrLabel ? ` / ${hdrLabel}` : ''}
+          </p>
+        </article>
       </div>
 
       <section className="editor-track-section editor-section-card">

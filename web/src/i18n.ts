@@ -14,7 +14,6 @@ type MessageSet = {
       output: string;
       task: string;
     };
-    localeToggle: string;
     backToScan: string;
     shellNavAria: string;
     buildTimeTitle: string;
@@ -80,6 +79,8 @@ type MessageSet = {
     title: string;
     titleLabel: string;
     titleHint: string;
+    originalTitle: string;
+    filenameHint: string;
     videoTrackNameLabel: string;
     videoSourceAttributes: string;
     liveFilenamePreview: string;
@@ -149,7 +150,7 @@ type MessageSet = {
 export const messages: Record<Locale, MessageSet> = {
   zh: {
     layout: {
-      appTitle: 'MKV Remux Tool',
+      appTitle: 'Deep Remux',
       appSubtitle: '蓝光 Remux 工作流控制台',
       contextTitle: '当前会话',
       contextLabels: {
@@ -158,7 +159,6 @@ export const messages: Record<Locale, MessageSet> = {
         output: '输出',
         task: '任务',
       },
-      localeToggle: '中文 / EN',
       backToScan: '返回扫描',
       shellNavAria: '工作流分区',
       buildTimeTitle: '构建时间',
@@ -201,7 +201,7 @@ export const messages: Record<Locale, MessageSet> = {
       title: '登录',
       passwordLabel: '密码',
       passwordPlaceholder: '请输入密码',
-      continueButton: '继续',
+      continueButton: '登录',
       passwordRequired: '请输入密码。',
     },
     scan: {
@@ -240,7 +240,9 @@ export const messages: Record<Locale, MessageSet> = {
       title: '轨道编辑器',
       titleLabel: '标题',
       titleHint: '建议名称+年份，示例：Nightcrawler.2014',
-      videoTrackNameLabel: '视频轨道名称',
+      originalTitle: '原标题',
+      filenameHint: '可直接修改，保留 .mkv 扩展名',
+      videoTrackNameLabel: '视频轨道',
       videoSourceAttributes: '视频源属性',
       liveFilenamePreview: '实时文件名预览',
       outputFilename: '输出文件名',
@@ -310,7 +312,7 @@ export const messages: Record<Locale, MessageSet> = {
   },
   en: {
     layout: {
-      appTitle: 'MKV Remux Tool',
+      appTitle: 'Deep Remux',
       appSubtitle: 'Blu-ray remux workflow console',
       contextTitle: 'Current Session',
       contextLabels: {
@@ -319,7 +321,6 @@ export const messages: Record<Locale, MessageSet> = {
         output: 'Output',
         task: 'Task',
       },
-      localeToggle: '中文 / EN',
       backToScan: 'Back to Scan',
       shellNavAria: 'Workflow sections',
       buildTimeTitle: 'Build Time',
@@ -362,7 +363,7 @@ export const messages: Record<Locale, MessageSet> = {
       title: 'Login',
       passwordLabel: 'Password',
       passwordPlaceholder: 'Enter password',
-      continueButton: 'Continue',
+      continueButton: 'Log in',
       passwordRequired: 'Password is required.',
     },
     scan: {
@@ -401,7 +402,9 @@ export const messages: Record<Locale, MessageSet> = {
       title: 'Track Editor',
       titleLabel: 'Title',
       titleHint: 'Recommended: name + year, example: Nightcrawler.2014',
-      videoTrackNameLabel: 'Video track name',
+      originalTitle: 'Original title',
+      filenameHint: 'Editable. Keep the .mkv extension.',
+      videoTrackNameLabel: 'Video track',
       videoSourceAttributes: 'Video source attributes',
       liveFilenamePreview: 'Live filename preview',
       outputFilename: 'Output filename',
@@ -475,20 +478,7 @@ export function getMessages(locale: Locale): MessageSet {
   return messages[locale];
 }
 
-export function loadStoredLocale(): Locale {
-  if (typeof window === 'undefined') {
-    return 'zh';
-  }
-  const stored = window.localStorage.getItem(localeStorageKey);
-  return stored === 'en' ? 'en' : 'zh';
-}
 
-export function saveStoredLocale(locale: Locale): void {
-  if (typeof window === 'undefined') {
-    return;
-  }
-  window.localStorage.setItem(localeStorageKey, locale);
-}
 
 export function loadStoredToken(): string | null {
   if (typeof window === 'undefined') {

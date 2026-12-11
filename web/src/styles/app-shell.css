@@ -109,17 +109,6 @@
   background: rgba(255, 255, 255, 0.82);
 }
 
-.shell-session-badge {
-  width: 1.9rem;
-  height: 1.9rem;
-  border-radius: var(--radius-sm);
-  display: grid;
-  place-items: center;
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--accent-strong);
-  background: var(--accent-soft);
-}
 
 .shell-session-card strong {
   display: block;

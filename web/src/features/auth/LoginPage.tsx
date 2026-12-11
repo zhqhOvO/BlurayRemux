@@ -19,7 +19,6 @@ export function LoginPage({ locale = 'zh', onSuccess, error: externalError }: Lo
       setError(text.login.passwordRequired);
       return;
     }
-
     setError(null);
     await onSuccess(password.trim());
   };
@@ -27,27 +26,24 @@ export function LoginPage({ locale = 'zh', onSuccess, error: externalError }: Lo
   return (
     <section className="login-screen">
       <div className="login-card">
-        <div className="login-brand-mark">MM</div>
-        <div className="login-panel-intro">
-          <h2>{text.login.title}</h2>
+        <div className="login-art" aria-hidden="true">
+          <span className="art-bubble art-b1" /><span className="art-bubble art-b2" /><span className="art-bubble art-b3" /><span className="art-bubble art-b4" />
+          <img className="art-whale" src="/whale/hero-full.png" alt="" />
         </div>
-        <form onSubmit={handleSubmit} className="login-form login-card-form">
-          <div className="login-form-field">
-            <label htmlFor="password">{text.login.passwordLabel}</label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder={text.login.passwordPlaceholder}
-            />
-          </div>
-          {error ? <p className="error-text">{error}</p> : null}
-          {externalError ? <p className="error-text">{externalError}</p> : null}
-          <Button type="submit" className="login-submit-button">
-            {text.login.continueButton}
-          </Button>
-        </form>
+        <div className="login-panel">
+          <h2 className="login-title">{text.layout.appTitle}</h2>
+          <form onSubmit={handleSubmit} className="login-form" noValidate>
+            <div className="login-field">
+              <input id="password" type="password" autoComplete="current-password" aria-label={text.login.passwordLabel} value={password}
+                onChange={e=>setPassword(e.target.value)} placeholder={text.login.passwordPlaceholder} />
+              <div className="login-error-slot" aria-live="polite">
+                {error && <p className="login-error" role="alert">{error}</p>}
+                {externalError && <p className="login-error" role="alert">{externalError}</p>}
+              </div>
+            </div>
+            <Button type="submit" className="login-continue">{text.login.continueButton}</Button>
+          </form>
+        </div>
       </div>
     </section>
   );

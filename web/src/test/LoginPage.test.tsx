@@ -10,35 +10,35 @@ describe('LoginPage', () => {
   });
 
   it('renders the standalone light login card without the admin shell', () => {
-    render(<LoginPage locale="en" onSuccess={vi.fn()} />);
+    render(<LoginPage locale="zh" onSuccess={vi.fn()} />);
 
-    const continueButton = screen.getByRole('button', { name: /continue/i });
+    const continueButton = screen.getByRole('button', { name: /登录/ });
     expect(document.querySelector('.admin-shell')).toBeNull();
-    expect(screen.getByRole('heading', { name: /login/i }).closest('.login-screen')).not.toBeNull();
-    expect(screen.getByRole('heading', { name: /login/i }).closest('.login-card')).not.toBeNull();
+    expect(screen.getByRole('heading', { name: /Deep Remux/i }).closest('.login-screen')).not.toBeNull();
+    expect(screen.getByRole('heading', { name: /Deep Remux/i }).closest('.login-card')).not.toBeNull();
     expect(screen.queryByText(/single-user local access/i)).toBeNull();
-    expect(continueButton).toHaveClass('login-submit-button');
+    expect(continueButton).toHaveClass('login-continue');
     expect(continueButton).toHaveClass('ui-button-primary');
   });
 
   it('requires a password before submitting', () => {
     const onSuccess = vi.fn();
-    render(<LoginPage locale="en" onSuccess={onSuccess} />);
+    render(<LoginPage locale="zh" onSuccess={onSuccess} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /登录/ }));
 
     expect(onSuccess).not.toHaveBeenCalled();
-    expect(screen.getByText(/password is required/i)).toBeInTheDocument();
+    expect(screen.getByText(/请输入密码/)).toBeInTheDocument();
   });
 
   it('submits a trimmed password from the redesigned login card', () => {
     const onSuccess = vi.fn();
-    render(<LoginPage locale="en" onSuccess={onSuccess} />);
+    render(<LoginPage locale="zh" onSuccess={onSuccess} />);
 
-    fireEvent.change(screen.getByLabelText(/password/i), {
+    fireEvent.change(screen.getByLabelText(/密码/), {
       target: { value: '  my-secret  ' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /登录/ }));
 
     expect(onSuccess).toHaveBeenCalledWith('my-secret');
   });

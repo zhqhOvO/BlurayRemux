@@ -1,13 +1,13 @@
 FROM node:24-trixie-slim AS web-build
 ARG BUILD_TIME
-ENV VITE_BUILD_TIME=${BUILD_TIME}
 WORKDIR /src/web
 
 COPY web/package*.json ./
 RUN npm ci
 
 COPY web/ ./
-RUN npm run build
+RUN BUILD_TIME="${BUILD_TIME:-$(TZ=Etc/GMT-8 date '+%Y.%m.%d %H:%M')}" && \
+    VITE_BUILD_TIME="${BUILD_TIME}" npm run build
 
 FROM --platform=$BUILDPLATFORM tonistiigi/xx AS xx
 

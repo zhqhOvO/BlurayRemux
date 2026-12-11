@@ -8,7 +8,6 @@ export type WorkflowStep = 'login' | 'scan' | 'bdinfo' | 'editor' | 'review';
 type LayoutProps = PropsWithChildren<{
   currentStep: WorkflowStep;
   locale: Locale;
-  onToggleLocale: () => void;
   onBackToScan?: () => Promise<void> | void;
   backToScanDisabled?: boolean;
   context: {
@@ -40,7 +39,6 @@ function renderContextValue(value: string) {
 export function Layout({
   currentStep,
   locale,
-  onToggleLocale,
   onBackToScan,
   backToScanDisabled = false,
   context,
@@ -57,7 +55,7 @@ export function Layout({
     <div className="admin-shell">
       <aside className="shell-sidebar">
         <div className="shell-brand">
-          <div className="shell-brand-mark">MM</div>
+          <div className="shell-brand-mark" aria-hidden="true" />
           <div className="shell-brand-copy">
             <strong>{text.layout.appTitle}</strong>
             <span>{text.layout.appSubtitle}</span>
@@ -76,11 +74,8 @@ export function Layout({
           </ol>
         </nav>
         <div className="shell-session-card">
-          <div className="shell-session-badge">MK</div>
-          <div>
-            <strong>{text.layout.buildTimeTitle}</strong>
-            <p>{buildTime}</p>
-          </div>
+          <strong>{text.layout.buildTimeTitle}</strong>
+          <p>{buildTime}</p>
         </div>
       </aside>
 
@@ -96,41 +91,38 @@ export function Layout({
                 {text.layout.backToScan}
               </Button>
             ) : null}
-            <Button variant="subtle" className="locale-toggle" onClick={onToggleLocale}>
-              {text.layout.localeToggle}
-            </Button>
           </div>
         </header>
         <main className="shell-page">
-          <section className="workflow-summary-row" aria-label={text.layout.contextTitle}>
-            <article className="workflow-summary-card summary-card-wide">
-              <span className="summary-label">{text.layout.summaryLabels.source}</span>
-              <strong className="summary-value summary-value-clamp" title={context.source}>
-                {renderContextValue(context.source)}
-              </strong>
-            </article>
-            <article className="workflow-summary-card summary-card-compact">
-              <span className="summary-label">{text.layout.summaryLabels.playlist}</span>
-              <strong className="summary-value" title={context.playlist}>
-                {renderContextValue(context.playlist)}
-              </strong>
-            </article>
-            <article className="workflow-summary-card summary-card-wide">
-              <span className="summary-label">{text.layout.summaryLabels.output}</span>
-              <strong className="summary-value summary-value-clamp" title={context.output}>
-                {renderContextValue(context.output)}
-              </strong>
-            </article>
-            <article className="workflow-summary-card summary-card-compact">
-              <span className="summary-label">{text.layout.summaryLabels.status}</span>
-              <strong className="summary-value" title={context.task}>
-                {renderContextValue(context.task)}
-              </strong>
-            </article>
-          </section>
           <section className="workflow-page-grid">
             <div className="workflow-page-main">{children}</div>
-            {/* Intentionally single-column: top summary row already carries the session context. */}
+            <aside className="workflow-summary-row workflow-summary-rail" aria-label={text.layout.contextTitle}>
+              <div className="workflow-summary-title">{text.layout.contextTitle}</div>
+              <article className="workflow-summary-card summary-card-wide">
+                <span className="summary-label">{text.layout.summaryLabels.source}</span>
+                <strong className="summary-value summary-value-clamp" title={context.source}>
+                  {renderContextValue(context.source)}
+                </strong>
+              </article>
+              <article className="workflow-summary-card summary-card-compact">
+                <span className="summary-label">{text.layout.summaryLabels.playlist}</span>
+                <strong className="summary-value" title={context.playlist}>
+                  {renderContextValue(context.playlist)}
+                </strong>
+              </article>
+              <article className="workflow-summary-card summary-card-wide">
+                <span className="summary-label">{text.layout.summaryLabels.output}</span>
+                <strong className="summary-value summary-value-clamp" title={context.output}>
+                  {renderContextValue(context.output)}
+                </strong>
+              </article>
+              <article className="workflow-summary-card summary-card-compact">
+                <span className="summary-label">{text.layout.summaryLabels.status}</span>
+                <strong className="summary-value" title={context.task}>
+                  {renderContextValue(context.task)}
+                </strong>
+              </article>
+            </aside>
           </section>
         </main>
       </div>

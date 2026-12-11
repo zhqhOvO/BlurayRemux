@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createApiClient } from '../api/client';
 import { ReviewPage } from '../features/review/ReviewPage';
@@ -33,6 +33,7 @@ describe('ReviewPage', () => {
       progressPercent: 42,
     };
 
+    const onFilenameChange = vi.fn();
     const { container } = render(
       <ReviewPage
         locale="en"
@@ -41,6 +42,7 @@ describe('ReviewPage', () => {
         draft={draft}
         outputFilename="Nightcrawler - 2160p.mkv"
         outputPath="/remux/Nightcrawler - 2160p.mkv"
+        onFilenameChange={onFilenameChange}
         submitting={false}
         startDisabled={false}
         submitError={null}
@@ -56,6 +58,8 @@ describe('ReviewPage', () => {
     expect(container.querySelector('.review-track-panel.review-section-card')).not.toBeNull();
     expect(container.querySelector('.review-actions.review-section-card')).not.toBeNull();
     expect(container.querySelector('.job-console.review-section-card')).not.toBeNull();
+    fireEvent.change(screen.getByLabelText('Output filename'), { target: { value: 'Nightcrawler.Custom.mkv' } });
+    expect(onFilenameChange).toHaveBeenCalledWith('Nightcrawler.Custom.mkv');
     expect(screen.queryByText('/remux/Nightcrawler - 2160p.mkv', { selector: '.review-track-panel .muted-text' })).toBeNull();
   });
 

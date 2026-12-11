@@ -4,9 +4,7 @@ import type { Draft, Job, ParsedBDInfo, SourceEntry } from './api/types';
 import type { WorkflowStep } from './components/Layout';
 import {
   getMessages,
-  loadStoredLocale,
   loadStoredToken,
-  saveStoredLocale,
   saveStoredToken,
   type Locale,
 } from './i18n';
@@ -23,6 +21,16 @@ import {
 
 const api = createApiClient();
 
+function loadDraft(draft: Draft): Draft {
+  return normalizeDraft({
+    ...draft,
+    audio: draft.audio.map((track) => ({
+      ...track,
+      name: track.name.replace(/^DTS-HD Master Audio( \d+(?:\.\d+)?)?$/i, 'DTS-HD MA'),
+    })),
+  });
+}
+
 function normalizeDraft(nextDraft: Draft): Draft {
   return {
     ...nextDraft,
@@ -36,7 +44,7 @@ function normalizeDraft(nextDraft: Draft): Draft {
 
 export function useRemuxWorkflow() {
   const [initialWorkflow] = useState(() => loadStoredWorkflowState());
-  const [locale, setLocale] = useState<Locale>(() => loadStoredLocale());
+  const locale: Locale = 'zh';
   const [token, setToken] = useState<string | null>(() => loadStoredToken());
   const [step, setStep] = useState<WorkflowStep>(() =>
     loadStoredToken() ? initialWorkflow?.step ?? 'scan' : 'login'
@@ -50,7 +58,7 @@ export function useRemuxWorkflow() {
   const [scanError, setScanError] = useState<string | null>(null);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [parsingBDInfo, setParsingBDInfo] = useState(false);
-  const [draft, setDraft] = useState<Draft | null>(() => initialWorkflow?.draft ?? null);
+  const [draft, setDraft] = useState<Draft | null>(() => initialWorkflow?.draft ? loadDraft(initialWorkflow.draft) : null);
   const [filenamePreview, setFilenamePreview] = useState(() => initialWorkflow?.filenamePreview ?? '');
   const [outputFilename, setOutputFilename] = useState(() => initialWorkflow?.outputFilename ?? '');
   const [filenameEdited, setFilenameEdited] = useState(() => initialWorkflow?.filenameEdited ?? false);
@@ -108,10 +116,6 @@ export function useRemuxWorkflow() {
     output: outputFilename || filenamePreview || text.layout.pendingValue,
     task: currentJob ? text.status[currentJob.status] : token ? text.layout.readyState : text.layout.lockedState,
   };
-
-  useEffect(() => {
-    saveStoredLocale(locale);
-  }, [locale]);
 
   useEffect(() => {
     saveStoredToken(token);
@@ -283,7 +287,7 @@ export function useRemuxWorkflow() {
     setBdinfoError(null);
     try {
       const parsed = await api.parseBDInfo(bdinfoText, token ?? undefined);
-      const nextDraft = normalizeDraft(await api.createDraft(selectedSource, parsed, token ?? undefined));
+      const nextDraft = loadDraft(await api.createDraft(selectedSource, parsed, token ?? undefined));
       const localPreview = buildFilenamePreview(nextDraft, parsed.discTitle || selectedSource.name);
       setParsedBDInfo(parsed);
       setDraft(nextDraft);
@@ -523,7 +527,6 @@ export function useRemuxWorkflow() {
     currentJobLog,
     outputPath,
     layoutContext,
-    toggleLocale: () => setLocale((current) => (current === 'zh' ? 'en' : 'zh')),
     goToStep: (nextStep: WorkflowStep) => setStep(nextStep),
     setBdinfoText,
     updateOutputFilename: (value: string) => {

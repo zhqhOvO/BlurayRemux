@@ -153,26 +153,29 @@ describe('TrackEditorPage', () => {
     expect(screen.queryByText(/video source attributes: hevc \/ 2160p \/ hdr\.dv/i)).not.toBeInTheDocument();
   });
 
-  it('renders overview cards for title, video source attributes, and filename preview', () => {
+  it('shows the original title and an editable output filename', () => {
+    const onFilenameChange = vi.fn();
     render(
       <TrackEditorPage
         locale="en"
         draft={createDraft()}
-        filenamePreview="Demo.Title.2160p.DV.mkv"
+        originalTitle="Nightcrawler.2014.Original.Remux"
         outputFilename="Demo.Title.2160p.DV.mkv"
-        onFilenameChange={vi.fn()}
+        onFilenameChange={onFilenameChange}
         onChange={vi.fn()}
       />
     );
 
     expect(screen.getByRole('heading', { name: /track editor/i }).closest('.page-panel')).not.toBeNull();
-    expect(screen.getByLabelText(/^title$/i).closest('.editor-field-full')).not.toBeNull();
-    expect(screen.getByLabelText(/video track name/i).closest('.editor-field-full')).not.toBeNull();
-    expect(screen.getByLabelText(/output filename/i).closest('.editor-overview-card-wide')).not.toBeNull();
+    expect(screen.getByText('Nightcrawler.2014.Original.Remux')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^title$/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/video track/i).closest('.editor-field-full')).not.toBeNull();
+    const filenameInput = screen.getByLabelText(/output filename/i);
+    expect(filenameInput.closest('.editor-file-card')).not.toBeNull();
+    fireEvent.change(filenameInput, { target: { value: 'Edited.Filename.mkv' } });
+    expect(onFilenameChange).toHaveBeenCalledWith('Edited.Filename.mkv');
     expect(screen.getByText(/video source attributes: hevc \/ 2160p \/ dv\.hdr/i).closest('.editor-overview-card')).not.toBeNull();
-    expect(
-      screen.getByText(/recommended: name \+ year, example: nightcrawler\.2014/i).closest('.editor-meta-line')
-    ).not.toBeNull();
+    expect(screen.getByText(/keep the \.mkv extension/i).closest('.editor-meta-line')).not.toBeNull();
   });
 
   it('renders include and default controls as switches', () => {
@@ -357,7 +360,7 @@ describe('TrackEditorPage', () => {
     const onChange = vi.fn();
     render(<TrackEditorPage locale="en" draft={createDraft()} onChange={onChange} />);
 
-    fireEvent.change(screen.getByLabelText('Video track name'), { target: { value: 'Feature Video' } });
+    fireEvent.change(screen.getByLabelText('Video track'), { target: { value: 'Feature Video' } });
     fireEvent.change(screen.getByLabelText('Track name English Atmos'), { target: { value: 'English 5.1' } });
     fireEvent.change(screen.getByLabelText('Language English Atmos'), { target: { value: 'jpn' } });
 
