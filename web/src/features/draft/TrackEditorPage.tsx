@@ -265,6 +265,20 @@ export function TrackEditorPage({
         <div>
           <h2>{text.editor.title}</h2>
         </div>
+        {onBack || onNext ? (
+          <div className="workspace-toolbar editor-actions">
+            {onBack ? (
+              <Button variant="subtle" onClick={onBack}>
+                {text.editor.backButton}
+              </Button>
+            ) : null}
+            {onNext ? (
+              <Button onClick={onNext}>
+                {text.editor.nextButton}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <div className="editor-overview-grid">
@@ -340,20 +354,6 @@ export function TrackEditorPage({
         ) : (
           renderTrackTable('subtitles', draft.subtitles)
         )}
-        {onBack || onNext ? (
-          <div className="row editor-actions">
-            {onBack ? (
-              <Button variant="subtle" onClick={onBack}>
-                {text.editor.backButton}
-              </Button>
-            ) : null}
-            {onNext ? (
-              <Button onClick={onNext}>
-                {text.editor.nextButton}
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
       </section>
     </section>
   );

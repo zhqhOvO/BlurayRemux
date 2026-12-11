@@ -26,14 +26,13 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
 }
 
-function formatModifiedDate(value: string, locale: Locale): string {
-  return new Date(value).toLocaleString(locale === 'zh' ? 'zh-CN' : 'en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+function formatModifiedDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 export function ScanPage({
@@ -110,7 +109,7 @@ export function ScanPage({
                 </div>
                 <div className="source-card-footer">
                   <span className="source-card-meta-label">{text.scan.columns.modified}</span>
-                  <span className="source-card-meta-value">{formatModifiedDate(source.modifiedAt, locale)}</span>
+                  <span className="source-card-meta-value">{formatModifiedDate(source.modifiedAt)}</span>
                 </div>
               </label>
             );

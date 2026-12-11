@@ -7,25 +7,9 @@ type MessageSet = {
   layout: {
     appTitle: string;
     appSubtitle: string;
-    contextTitle: string;
-    contextLabels: {
-      source: string;
-      playlist: string;
-      output: string;
-      task: string;
-    };
-    backToScan: string;
     shellNavAria: string;
     buildTimeTitle: string;
     buildTimeFallback: string;
-    stepNumbers: Record<'scan' | 'bdinfo' | 'editor' | 'review', string>;
-    stepDescriptions: Record<'scan' | 'bdinfo' | 'editor' | 'review', string>;
-    summaryLabels: {
-      source: string;
-      playlist: string;
-      output: string;
-      status: string;
-    };
     readyState: string;
     lockedState: string;
     pendingValue: string;
@@ -152,35 +136,9 @@ export const messages: Record<Locale, MessageSet> = {
     layout: {
       appTitle: 'Deep Remux',
       appSubtitle: '蓝光 Remux 工作流控制台',
-      contextTitle: '当前会话',
-      contextLabels: {
-        source: '片源',
-        playlist: '播放列表',
-        output: '输出',
-        task: '任务',
-      },
-      backToScan: '返回扫描',
       shellNavAria: '工作流分区',
       buildTimeTitle: '构建时间',
       buildTimeFallback: '未注入',
-      stepNumbers: {
-        scan: '01',
-        bdinfo: '02',
-        editor: '03',
-        review: '04',
-      },
-      stepDescriptions: {
-        scan: '检测输入片源并选择要处理的光盘。',
-        bdinfo: '粘贴并校验必填的 BDInfo 文本。',
-        editor: '检查标题、语言、默认轨与输出命名。',
-        review: '确认最终轨道集合并监控 Remux 执行。',
-      },
-      summaryLabels: {
-        source: '已选片源',
-        playlist: '播放列表',
-        output: '输出',
-        status: '任务状态',
-      },
       readyState: '就绪',
       lockedState: '未登录',
       pendingValue: '等待上一步',
@@ -206,8 +164,8 @@ export const messages: Record<Locale, MessageSet> = {
     },
     scan: {
       title: '扫描片源',
-      subtitle: '支持已解压的 BDMV 目录和 ISO 文件作为工作流输入。',
-      scanButton: '扫描片源',
+      subtitle: '支持已解压的BDMV和ISO文件',
+      scanButton: '扫描',
       scanningButton: '扫描中...',
       nextButton: '下一步',
       empty: '暂无片源，请先扫描 BDMV 目录或 ISO 文件。',
@@ -219,8 +177,8 @@ export const messages: Record<Locale, MessageSet> = {
         size: '大小',
         modified: '修改时间',
       },
-      typeBDMV: 'BDMV 目录',
-      typeISO: 'ISO 文件',
+      typeBDMV: 'BDMV',
+      typeISO: 'ISO',
       selectSource: (name: string) => `选择 ${name}`,
     },
     bdinfo: {
@@ -314,35 +272,9 @@ export const messages: Record<Locale, MessageSet> = {
     layout: {
       appTitle: 'Deep Remux',
       appSubtitle: 'Blu-ray remux workflow console',
-      contextTitle: 'Current Session',
-      contextLabels: {
-        source: 'Source',
-        playlist: 'Playlist',
-        output: 'Output',
-        task: 'Task',
-      },
-      backToScan: 'Back to Scan',
       shellNavAria: 'Workflow sections',
       buildTimeTitle: 'Build Time',
       buildTimeFallback: 'Not injected',
-      stepNumbers: {
-        scan: '01',
-        bdinfo: '02',
-        editor: '03',
-        review: '04',
-      },
-      stepDescriptions: {
-        scan: 'Detect input sources and choose a working disc.',
-        bdinfo: 'Paste and validate required BDInfo text.',
-        editor: 'Review titles, languages, defaults, and output naming.',
-        review: 'Confirm the final track set and monitor remux execution.',
-      },
-      summaryLabels: {
-        source: 'Selected Source',
-        playlist: 'Playlist',
-        output: 'Output',
-        status: 'Task State',
-      },
       readyState: 'Ready',
       lockedState: 'Locked',
       pendingValue: 'Waiting',
@@ -369,7 +301,7 @@ export const messages: Record<Locale, MessageSet> = {
     scan: {
       title: 'Scan Sources',
       subtitle: 'Extracted BDMV folders and ISO files are accepted as workflow input.',
-      scanButton: 'Scan Sources',
+      scanButton: 'Scan',
       scanningButton: 'Scanning...',
       nextButton: 'Continue to BDInfo',
       empty: 'No sources yet. Run scan to discover BDMV folders or ISO images.',
@@ -381,8 +313,8 @@ export const messages: Record<Locale, MessageSet> = {
         size: 'Size',
         modified: 'Modified',
       },
-      typeBDMV: 'BDMV Directory',
-      typeISO: 'ISO File',
+      typeBDMV: 'BDMV',
+      typeISO: 'ISO',
       selectSource: (name: string) => `Select ${name}`,
     },
     bdinfo: {

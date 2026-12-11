@@ -23,11 +23,6 @@ function App() {
     <Layout
       currentStep={workflow.currentStep}
       locale={locale}
-      onBackToScan={workflow.handleStartNextRemux}
-      backToScanDisabled={workflow.currentJob?.status === 'running'}
-      source={workflow.selectedSource}
-      draft={workflow.draft}
-      context={workflow.layoutContext}
     >
       {workflow.step === 'scan' ? (
         <ScanPage

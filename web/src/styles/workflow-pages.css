@@ -377,9 +377,12 @@ textarea:focus {
   margin: 0;
 }
 
-.bdinfo-actions,
 .editor-actions {
-  margin-top: 0.8rem;
+  margin-top: 0;
+}
+
+.bdinfo-actions {
+  margin-top: 0;
 }
 
 .bdinfo-sample h3 {
@@ -716,11 +719,11 @@ textarea:focus {
 
 .review-actions {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  justify-content: flex-end;
+  align-items: center;
   gap: 0.55rem;
   flex-wrap: wrap;
-  margin-top: 0.8rem;
+  margin-top: 0;
 }
 
 .review-actions-primary,

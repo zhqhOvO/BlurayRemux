@@ -79,6 +79,30 @@ export function ReviewPage({
           <h2>{text.review.title}</h2>
           <p className="panel-description">{text.review.description}</p>
         </div>
+        <div className="review-actions">
+          <div className="review-actions-primary">
+            <Button variant="subtle" onClick={onBack}>
+              {text.review.backButton}
+            </Button>
+            <Button onClick={() => void onSubmit()} disabled={submitting || startDisabled || stoppingJob}>
+              {submitting ? text.review.startingRemuxButton : text.review.startRemuxButton}
+            </Button>
+            <Button
+              className="review-stop"
+              onClick={() => void onStopCurrentJob()}
+              disabled={submitting || stoppingJob || currentJob?.status !== 'running'}
+            >
+              {stoppingJob ? text.review.stoppingRemuxButton : text.review.stopRemuxButton}
+            </Button>
+          </div>
+          <div className="review-actions-secondary">
+            {currentJob && currentJob.status !== 'running' ? (
+              <Button variant="subtle" onClick={() => void onStartNextRemux()}>
+                {text.review.startNextRemuxButton}
+              </Button>
+            ) : null}
+          </div>
+        </div>
       </div>
 
       <label className="review-filename-field" htmlFor="review-output-filename">
@@ -134,31 +158,6 @@ export function ReviewPage({
         </ol>
       </section>
 
-      <div className="review-actions review-section-card">
-        <div className="review-actions-primary">
-          <Button variant="subtle" onClick={onBack}>
-            {text.review.backButton}
-          </Button>
-          <Button onClick={() => void onSubmit()} disabled={submitting || startDisabled || stoppingJob}>
-            {submitting ? text.review.startingRemuxButton : text.review.startRemuxButton}
-          </Button>
-          <Button
-            onClick={() => void onStopCurrentJob()}
-            disabled={submitting || stoppingJob || currentJob?.status !== 'running'}
-          >
-            {stoppingJob ? text.review.stoppingRemuxButton : text.review.stopRemuxButton}
-          </Button>
-        </div>
-        <div className="review-actions-secondary">
-          <Button
-            variant="subtle"
-            onClick={() => void onStartNextRemux()}
-            disabled={currentJob?.status === 'running'}
-          >
-            {text.review.startNextRemuxButton}
-          </Button>
-        </div>
-      </div>
       {submitError ? <p className="error-text">{submitError}</p> : null}
 
       {currentJob ? (

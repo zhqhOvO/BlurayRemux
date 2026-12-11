@@ -144,7 +144,7 @@ async function goToReviewStep() {
   fireEvent.click(screen.getByRole('button', { name: /登录/i }));
   await screen.findByRole('heading', { name: /扫描片源/i });
 
-  fireEvent.click(screen.getByRole('button', { name: /扫描片源/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^扫描$/ }));
   await screen.findByLabelText(/选择 Nightcrawler Disc/i);
   fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
 
@@ -164,7 +164,7 @@ async function goToBDInfoStep() {
   fireEvent.click(screen.getByRole('button', { name: /登录/i }));
   await screen.findByRole('heading', { name: /扫描片源/i });
 
-  fireEvent.click(screen.getByRole('button', { name: /扫描片源/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^扫描$/ }));
   await screen.findByLabelText(/选择 Nightcrawler Disc/i);
   fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
 
@@ -228,10 +228,10 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: /登录/i }));
     await screen.findByRole('heading', { name: /扫描片源/i });
 
-    fireEvent.click(screen.getByRole('button', { name: /扫描片源/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^扫描$/ }));
 
     expect((await screen.findAllByText('Nightcrawler ISO')).length).toBeGreaterThan(0);
-    expect(document.querySelector('.source-card-badge')?.textContent).toBe('ISO 文件');
+    expect(document.querySelector('.source-card-badge')?.textContent).toBe('ISO');
   });
 
   it('shows the backend parse error on the bdinfo page', async () => {
@@ -611,7 +611,7 @@ describe('App', () => {
     await goToReviewStep();
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /开始REMUX/i })).toBeDisabled();
-      expect(screen.getByRole('button', { name: /开始新的REMUX/i })).toBeDisabled();
+      expect(screen.queryByRole('button', { name: /开始新的REMUX/i })).toBeNull();
     });
   });
 
@@ -641,7 +641,7 @@ describe('App', () => {
     expect(screen.getByText(/--output/i)).toBeInTheDocument();
   });
 
-  it('can jump back to scan for the next remux and clears prior workflow state', async () => {
+  it('does not offer start next remux for a job this session did not start', async () => {
     installFetchMock({
       currentJob: {
         id: 'job-999',
@@ -657,16 +657,14 @@ describe('App', () => {
     render(<App />);
 
     await goToReviewStep();
-    fireEvent.click(screen.getByRole('button', { name: /开始新的REMUX/i }));
 
-    await screen.findByRole('heading', { name: /扫描片源/ });
-    const sourceRadio = await screen.findByLabelText(/选择 Nightcrawler Disc/i);
-    expect(screen.queryByRole('heading', { name: /^预览$/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /下一步/ })).toBeDisabled();
-    expect(sourceRadio).not.toBeChecked();
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: /开始新的REMUX/i })).toBeNull();
+    });
+    expect(screen.getByRole('heading', { name: /^预览$/ })).toBeInTheDocument();
   });
 
-  it('can jump back to scan from the bdinfo topbar action and clears prior workflow state', async () => {
+  it('can go back to scan from the BDInfo page and keeps the selected source', async () => {
     installFetchMock({
       currentJob: {
         id: 'job-999',
@@ -686,16 +684,16 @@ describe('App', () => {
       target: { value: 'PLAYLIST REPORT' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /返回扫描/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^返回$/ }));
 
     await screen.findByRole('heading', { name: /扫描片源/ });
     const sourceRadio = await screen.findByLabelText(/选择 Nightcrawler Disc/i);
     expect(screen.queryByRole('heading', { name: /BDInfo信息/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /下一步/ })).toBeDisabled();
-    expect(sourceRadio).not.toBeChecked();
+    expect(sourceRadio).toBeChecked();
+    expect(screen.getByRole('button', { name: /下一步/ })).not.toBeDisabled();
   });
 
-  it('renders the streamlined workflow summary row on the review step', async () => {
+  it('omits the current-session summary rail on the review step', async () => {
     installFetchMock({ currentJob: null, currentLog: '' });
     render(<App />);
 
@@ -703,19 +701,10 @@ describe('App', () => {
 
     expect(document.querySelector('.shell-nav')).not.toBeNull();
     expect(document.querySelector('.workflow-page-aside')).toBeNull();
-    expect(document.querySelector('.workflow-summary-row[aria-label="当前会话"]')).not.toBeNull();
+    expect(document.querySelector('.workflow-summary-row')).toBeNull();
+    expect(document.querySelector('.workflow-summary-row[aria-label="当前会话"]')).toBeNull();
     expect(document.querySelectorAll('.context-card')).toHaveLength(0);
-    const summaryLabels = Array.from(document.querySelectorAll('.workflow-summary-row .summary-label')).map((node) =>
-      node.textContent?.trim()
-    );
-    expect(summaryLabels).toEqual(['已选片源', '播放列表', '输出', '任务状态']);
-    expect(document.querySelectorAll('.workflow-summary-card.summary-card-wide')).toHaveLength(2);
-    expect(document.querySelectorAll('.workflow-summary-card.summary-card-compact')).toHaveLength(2);
-    const summaryValues = Array.from(document.querySelectorAll('.workflow-summary-row .summary-value'));
-    expect(summaryValues).toHaveLength(4);
-    expect(document.querySelectorAll('.workflow-summary-row .summary-value.summary-value-clamp')).toHaveLength(2);
-    expect(summaryValues.some((node) => node.getAttribute('title') === 'Nightcrawler Disc')).toBe(true);
-    expect(summaryValues.some((node) => node.getAttribute('title') === '00800.MPLS')).toBe(true);
-    expect(summaryValues.some((node) => node.getAttribute('title') === 'Nightcrawler - 2160p.mkv')).toBe(true);
+    expect(document.querySelectorAll('.workflow-summary-card')).toHaveLength(0);
+    expect(document.body.textContent).not.toContain('当前会话');
   });
 });

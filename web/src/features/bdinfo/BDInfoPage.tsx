@@ -33,6 +33,14 @@ export function BDInfoPage({
           <h2>{text.bdinfo.title}</h2>
           <p className="panel-description">{text.bdinfo.description}</p>
         </div>
+        <div className="workspace-toolbar bdinfo-actions">
+          <Button variant="subtle" onClick={onBack}>
+            {text.bdinfo.backButton}
+          </Button>
+          <Button onClick={() => void onSubmit()} disabled={!bdinfoText.trim() || loading}>
+            {loading ? text.bdinfo.submittingButton : text.bdinfo.submitButton}
+          </Button>
+        </div>
       </div>
 
       <div className="bdinfo-layout bdinfo-layout-single">
@@ -44,14 +52,6 @@ export function BDInfoPage({
             placeholder={text.bdinfo.placeholder}
           />
           {error ? <p className="error-text">{error}</p> : null}
-          <div className="row bdinfo-actions">
-            <Button variant="subtle" onClick={onBack}>
-              {text.bdinfo.backButton}
-            </Button>
-            <Button onClick={() => void onSubmit()} disabled={!bdinfoText.trim() || loading}>
-              {loading ? text.bdinfo.submittingButton : text.bdinfo.submitButton}
-            </Button>
-          </div>
         </div>
       </div>
 

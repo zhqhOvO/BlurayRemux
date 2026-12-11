@@ -3,39 +3,23 @@ import { describe, expect, it, vi } from 'vitest';
 import { Layout } from '../components/Layout';
 
 describe('Layout', () => {
-  it('renders the wide and compact summary-card class hooks used by the tightened radius system', () => {
+  it('no longer renders the current-session summary rail', () => {
     const { container } = render(
-      <Layout
-        currentStep="scan"
-        locale="en"
-        context={{
-          source: 'Nightcrawler Disc',
-          playlist: 'Waiting',
-          output: 'Nightcrawler - 2160p.mkv',
-          task: 'Ready',
-        }}
-      >
+      <Layout currentStep="scan" locale="en">
         <div>scan body</div>
       </Layout>
     );
 
-    expect(container.querySelectorAll('.workflow-summary-card.summary-card-wide')).toHaveLength(2);
-    expect(container.querySelectorAll('.workflow-summary-card.summary-card-compact')).toHaveLength(2);
-    expect(container.querySelectorAll('.workflow-summary-card .summary-value.summary-value-clamp')).toHaveLength(2);
+    expect(container.querySelector('.workflow-summary-row')).toBeNull();
+    expect(container.querySelector('.workflow-summary-card')).toBeNull();
+    expect(container.querySelector('.workflow-summary-title')).toBeNull();
+    expect(screen.queryByLabelText('Current Session')).toBeNull();
+    expect(screen.getByText('scan body')).toBeInTheDocument();
   });
 
-  it('renders summary cards and the aside context stack required by the light shell', () => {
+  it('keeps the light shell structure with a single-column page grid', () => {
     const { container } = render(
-      <Layout
-        currentStep="scan"
-        locale="en"
-        context={{
-          source: 'Nightcrawler Disc',
-          playlist: 'Waiting',
-          output: 'Nightcrawler - 2160p.mkv',
-          task: 'Ready',
-        }}
-      >
+      <Layout currentStep="scan" locale="en">
         <div>scan body</div>
       </Layout>
     );
@@ -45,40 +29,21 @@ describe('Layout', () => {
     expect(container.querySelector('.shell-brand-mark')).not.toBeNull();
     expect(container.querySelector('.shell-brand-copy')).not.toBeNull();
     expect(container.querySelector('.shell-session-card')).not.toBeNull();
-    expect(container.querySelector('.workflow-summary-row')).not.toBeNull();
     expect(container.querySelector('.shell-page')).not.toBeNull();
     expect(container.querySelector('.workflow-page-main')).not.toBeNull();
-    expect(container.querySelectorAll('.workflow-summary-card')).toHaveLength(4);
-    expect(container.querySelectorAll('.workflow-summary-card .summary-label')).toHaveLength(4);
-    expect(container.querySelectorAll('.workflow-summary-card .summary-value')).toHaveLength(4);
-    expect(container.querySelectorAll('.workflow-summary-card.summary-card-wide')).toHaveLength(2);
-    expect(container.querySelectorAll('.workflow-summary-card.summary-card-compact')).toHaveLength(2);
-    expect(container.querySelectorAll('.workflow-summary-card .summary-value.summary-value-clamp')).toHaveLength(2);
+    expect(container.querySelector('.workflow-page-grid')).not.toBeNull();
     expect(container.querySelector('.workflow-page-aside')).toBeNull();
     expect(container.querySelectorAll('.context-card')).toHaveLength(0);
-    expect(container.querySelectorAll('.shell-nav-index')).toHaveLength(4);
+    expect(container.querySelectorAll('.shell-nav-item')).toHaveLength(4);
+    expect(container.querySelector('.shell-nav-index')).toBeNull();
+    expect(container.querySelectorAll('.shell-nav-check')).toHaveLength(0);
     expect(container.querySelector('.shell-sidebar')).not.toBeNull();
-    expect(container.querySelector('.topbar-actions')).not.toBeNull();
-    expect(container.querySelector('.workflow-page-grid')).not.toBeNull();
-    expect(container.querySelector('.workflow-summary-row')).toHaveTextContent('Selected Source');
-    expect(container.querySelector('.workflow-summary-row')).toHaveTextContent('Playlist');
-    expect(container.querySelector('.workflow-summary-row')).toHaveTextContent('Output');
-    expect(container.querySelector('.workflow-summary-row')).toHaveTextContent('Task State');
-    expect(container.querySelector('.workflow-summary-row')).not.toHaveTextContent('Current Step');
+    expect(container.querySelector('.topbar-actions')).toBeNull();
   });
 
-  it('renders the post-login shell with sidebar items and wrap opportunities in the context panel', () => {
+  it('renders the post-login shell with sidebar items on the review step', () => {
     const { container } = render(
-      <Layout
-        currentStep="review"
-        locale="zh"
-        context={{
-          source: '夜行者.Nightcrawler.2014.V2.2160p.USA.Blu-ray.DV.HDR.HEVC.TrueHD.7.1.Atmos-LINMENG@CHDBits',
-          playlist: '00800.MPLS',
-          output: '夜行者.Nightcrawler.2014.V2.2160p.USA.Blu-ray.DV.HDR.HEVC.TrueHD.7.1.Atmos-LINMENG@CHDBits.mkv',
-          task: '就绪',
-        }}
-      >
+      <Layout currentStep="review" locale="zh">
         <div>review content</div>
       </Layout>
     );
@@ -86,47 +51,31 @@ describe('Layout', () => {
     expect(container.querySelector('.admin-shell')).not.toBeNull();
     expect(container.querySelectorAll('.shell-nav-item')).toHaveLength(4);
     expect(container.querySelector('.shell-nav-item.is-active')).not.toBeNull();
-    expect(container.querySelector('.topbar')).not.toBeNull();
-    expect(container.querySelectorAll('.workflow-summary-row .summary-value wbr').length).toBeGreaterThan(0);
-    expect(container.querySelectorAll('.workflow-summary-row .summary-value.summary-value-clamp wbr').length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('.shell-nav-check')).toHaveLength(3);
+    expect(container.querySelector('.shell-nav-item.is-active .shell-nav-check')).toBeNull();
+    expect(container.querySelector('.topbar')).toBeNull();
     expect(container.querySelector('.workflow-page-aside')).toBeNull();
+    expect(container.querySelector('.workflow-summary-row')).toBeNull();
   });
 
-  it('keeps shell markers and summary cards structurally present after the shell radius refactor', () => {
+  it('keeps shell markers structurally present after the shell radius refactor', () => {
     const { container } = render(
-      <Layout
-        currentStep="review"
-        locale="zh"
-        context={{
-          source: '夜行者.Nightcrawler.2014.V2.2160p.USA.Blu-ray.DV.HDR.HEVC.TrueHD.7.1.Atmos-LINMENG@CHDBits',
-          playlist: '00800.MPLS',
-          output: '夜行者.Nightcrawler.2014.V2.2160p.USA.Blu-ray.DV.HDR.HEVC.TrueHD.7.1.Atmos-LINMENG@CHDBits.mkv',
-          task: '就绪',
-        }}
-      >
+      <Layout currentStep="review" locale="zh">
         <div>review content</div>
       </Layout>
     );
 
-    expect(container.querySelectorAll('.shell-nav-index')).toHaveLength(4);
+    expect(container.querySelectorAll('.shell-nav-item')).toHaveLength(4);
+    expect(container.querySelector('.shell-nav-index')).toBeNull();
     expect(container.querySelector('.shell-session-card')).not.toBeNull();
-    expect(container.querySelectorAll('.workflow-summary-card')).toHaveLength(4);
+    expect(container.querySelectorAll('.workflow-summary-card')).toHaveLength(0);
   });
 
   it('renders the injected build time in the sidebar card', () => {
     vi.stubEnv('VITE_BUILD_TIME', '2026.04.02 18:30');
 
     const { container } = render(
-      <Layout
-        currentStep="scan"
-        locale="zh"
-        context={{
-          source: 'Nightcrawler Disc',
-          playlist: '00800.MPLS',
-          output: 'Nightcrawler - 2160p.mkv',
-          task: '就绪',
-        }}
-      >
+      <Layout currentStep="scan" locale="zh">
         <div>scan body</div>
       </Layout>
     );
@@ -136,19 +85,10 @@ describe('Layout', () => {
   });
 
   it('renders a fallback build time label when no build time is injected', () => {
-    vi.unstubAllEnvs();
+    vi.stubEnv('VITE_BUILD_TIME', '');
 
     const { container } = render(
-      <Layout
-        currentStep="scan"
-        locale="zh"
-        context={{
-          source: 'Nightcrawler Disc',
-          playlist: '00800.MPLS',
-          output: 'Nightcrawler - 2160p.mkv',
-          task: '就绪',
-        }}
-      >
+      <Layout currentStep="scan" locale="zh">
         <div>scan body</div>
       </Layout>
     );
@@ -157,45 +97,24 @@ describe('Layout', () => {
     expect(container.querySelector('.shell-session-card')).toHaveTextContent('未注入');
   });
 
-  it('shows Back to Scan only on bdinfo, editor, and review steps', () => {
-    const onBackToScan = vi.fn();
-    const context = {
-      source: 'Nightcrawler Disc',
-      playlist: '00800.MPLS',
-      output: 'Nightcrawler - 2160p.mkv',
-      task: 'Ready',
-    };
-    const { rerender } = render(
-      <Layout currentStep="scan" locale="en" onBackToScan={onBackToScan} context={context}>
+  it('never renders a global back-to-scan button in the topbar', () => {
+    const { container, rerender } = render(
+      <Layout currentStep="scan" locale="en">
         <div>scan body</div>
       </Layout>
     );
 
-    expect(screen.queryByRole('button', { name: /back to scan/i })).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(container.querySelector('.topbar-actions')).toBeNull();
 
-    rerender(
-      <Layout currentStep="bdinfo" locale="en" onBackToScan={onBackToScan} context={context}>
-        <div>bdinfo body</div>
-      </Layout>
-    );
-
-    expect(screen.getByRole('button', { name: /back to scan/i })).toBeInTheDocument();
-    expect(Array.from(document.querySelectorAll('.topbar-actions button')).map((node) => node.textContent?.trim())).toEqual([
-      'Back to Scan',
-    ]);
-
-    rerender(
-      <Layout currentStep="editor" locale="en" onBackToScan={onBackToScan} context={context}>
-        <div>editor body</div>
-      </Layout>
-    );
-    expect(screen.getByRole('button', { name: /back to scan/i })).toBeInTheDocument();
-
-    rerender(
-      <Layout currentStep="review" locale="en" onBackToScan={onBackToScan} context={context}>
-        <div>review body</div>
-      </Layout>
-    );
-    expect(screen.getByRole('button', { name: /back to scan/i })).toBeInTheDocument();
+    for (const step of ['bdinfo', 'editor', 'review'] as const) {
+      rerender(
+        <Layout currentStep={step} locale="en">
+          <div>{step} body</div>
+        </Layout>
+      );
+      expect(screen.queryByRole('button')).toBeNull();
+      expect(container.querySelector('.topbar-actions')).toBeNull();
+    }
   });
 });

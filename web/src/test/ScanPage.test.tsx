@@ -63,7 +63,7 @@ describe('ScanPage', () => {
     expect(container.querySelector('.source-grid')).not.toBeNull();
     expect(container.querySelectorAll('.source-card')).toHaveLength(1);
     expect(screen.getByText(longPathSource.name).closest('.source-card')).not.toBeNull();
-    expect(screen.getByText(/BDMV Directory/i)).toBeInTheDocument();
+    expect(container.querySelector('.source-card-badge')?.textContent).toBe('BDMV');
     expect(screen.getByText(/1\.0 KB/i)).toBeInTheDocument();
   });
 
@@ -196,10 +196,10 @@ describe('ScanPage', () => {
     );
 
     expect(Array.from(document.querySelectorAll('.workspace-toolbar button')).map((node) => node.textContent?.trim())).toEqual([
-      'Scan Sources',
+      'Scan',
       'Continue to BDInfo',
     ]);
-    expect(document.querySelector('.source-card-badge')?.textContent).toBe('ISO File');
+    expect(document.querySelector('.source-card-badge')?.textContent).toBe('ISO');
   });
 
   it('updates the scan copy to mention ISO input support', () => {
@@ -231,6 +231,6 @@ describe('ScanPage', () => {
       />,
     );
 
-    expect(screen.getByText(/BDMV 目录和 ISO 文件/i)).toBeInTheDocument();
+    expect(screen.getByText(/支持已解压的BDMV和ISO文件/i)).toBeInTheDocument();
   });
 });

@@ -56,7 +56,7 @@ describe('ReviewPage', () => {
 
     expect(container.querySelector('.workspace-card.review-workspace')).not.toBeNull();
     expect(container.querySelector('.review-track-panel.review-section-card')).not.toBeNull();
-    expect(container.querySelector('.review-actions.review-section-card')).not.toBeNull();
+    expect(container.querySelector('.review-actions')).not.toBeNull();
     expect(container.querySelector('.job-console.review-section-card')).not.toBeNull();
     fireEvent.change(screen.getByLabelText('Output filename'), { target: { value: 'Nightcrawler.Custom.mkv' } });
     expect(onFilenameChange).toHaveBeenCalledWith('Nightcrawler.Custom.mkv');
@@ -122,7 +122,7 @@ describe('ReviewPage', () => {
     expect(screen.getByText(/--output/i)).toBeInTheDocument();
     expect(screen.getByText(/mkvmerge/i).closest('pre')).toHaveClass('scroll-panel');
     expect(screen.getByText(/\[2026-03-30T00:00:01Z\] Progress: 42%/i)).toHaveClass('scroll-panel');
-    expect(screen.getByRole('button', { name: /start next remux/i }).closest('.review-actions-secondary')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: /start next remux/i })).toBeNull();
     expect(screen.queryByText(/^Nightcrawler Disc$/i)).toBeNull();
     expect(screen.queryByText(/^00003\.MPLS$/i)).toBeNull();
     const currentRemuxPanel = screen.getByText(/current remux/i).closest('.job-console');
@@ -454,7 +454,7 @@ describe('ReviewPage', () => {
     expect(screen.getByRole('button', { name: /stopping remux/i })).toBeDisabled();
   });
 
-  it('still shows start next remux when no current task snapshot is available', () => {
+  it('hides start next remux until a remux job has finished', () => {
     const source = {
       id: 'disc-1',
       name: 'Nightcrawler Disc',
@@ -497,8 +497,64 @@ describe('ReviewPage', () => {
       />
     );
 
-    expect(screen.getByRole('button', { name: /start next remux/i })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /start next remux/i })).toBeNull();
     expect(screen.queryByText(/current remux/i)).not.toBeInTheDocument();
+  });
+
+  it('shows start next remux once the remux job has succeeded', () => {
+    const source = {
+      id: 'disc-1',
+      name: 'Nightcrawler Disc',
+      path: '/bd_input/Nightcrawler/BDMV',
+      type: 'bdmv',
+      size: 1,
+      modifiedAt: '2026-03-29T12:00:00Z',
+    } as const;
+    const bdinfo = {
+      playlistName: '00800.MPLS',
+      rawText: 'PLAYLIST REPORT',
+      audioLabels: [],
+      subtitleLabels: [],
+    } as const;
+    const draft = {
+      title: 'Nightcrawler',
+      outputDir: '/remux',
+      dvMergeEnabled: true,
+      video: { name: 'Main Video', codec: 'HEVC', resolution: '2160p', hdrType: 'DV.HDR' },
+      audio: [],
+      subtitles: [],
+    } as const;
+
+    render(
+      <ReviewPage
+        locale="en"
+        source={source}
+        bdinfo={bdinfo}
+        draft={draft}
+        outputFilename="Nightcrawler - 2160p.mkv"
+        outputPath="/remux/Nightcrawler - 2160p.mkv"
+        submitting={false}
+        startDisabled={false}
+        submitError={null}
+        currentJob={{
+          id: 'job-999',
+          sourceName: 'Nightcrawler Disc',
+          outputName: 'Nightcrawler - 2160p.mkv',
+          outputPath: '/remux/Nightcrawler - 2160p.mkv',
+          playlistName: '00800.MPLS',
+          createdAt: '2026-03-29T12:00:00Z',
+          status: 'succeeded',
+        }}
+        currentLog="[2026-03-29T12:30:00Z] remux completed"
+        onBack={() => {}}
+        onStartNextRemux={() => {}}
+        onSubmit={() => {}}
+      />
+    );
+
+    const nextRemux = screen.getByRole('button', { name: /start next remux/i });
+    expect(nextRemux).toBeEnabled();
+    expect(nextRemux.closest('.review-actions-secondary')).not.toBeNull();
   });
 
   it('renders the final track list inside a dedicated review panel', () => {
