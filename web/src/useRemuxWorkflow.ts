@@ -100,6 +100,7 @@ export function useRemuxWorkflow() {
   const selectedSource = sources.find((source) => source.id === selectedSourceId) ?? null;
   const currentStep = token ? step : 'login';
   const fallbackTitle = draft?.title || parsedBDInfo?.discTitle || selectedSource?.name || 'Untitled';
+  const restoredBDInfoText = parsedBDInfo === initialWorkflow?.parsedBDInfo ? parsedBDInfo?.rawText : undefined;
   const outputPath = `${draft?.outputDir || '/output'}/${outputFilename || filenamePreview}`;
   const layoutContext = {
     source: selectedSource?.name || text.layout.pendingValue,
@@ -193,7 +194,7 @@ export function useRemuxWorkflow() {
     let cancelled = false;
     const refreshFilename = async () => {
       try {
-        const suggested = await api.previewFilename(draft, fallbackTitle, token ?? undefined);
+        const suggested = await api.previewFilename(draft, fallbackTitle, token ?? undefined, restoredBDInfoText);
         if (cancelled) {
           return;
         }
@@ -215,7 +216,7 @@ export function useRemuxWorkflow() {
     return () => {
       cancelled = true;
     };
-  }, [draft, fallbackTitle, filenameEdited, token]);
+  }, [draft, fallbackTitle, filenameEdited, token, restoredBDInfoText]);
 
   const handleLogin = async (password: string) => {
     try {

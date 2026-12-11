@@ -13,7 +13,6 @@ type SubmitJobRequest = {
   outputFilename: string;
   outputPath: string;
 };
-const sanitizeCharsPattern = /[<>:"/\\|?*\x00-\x1f]/g;
 
 export class UnauthorizedError extends Error {
   constructor() {
@@ -42,43 +41,36 @@ function normalizeCodecLabel(value: string): string {
 
 function sanitizeFilename(name: string): string {
   return name
-    .replace(/_/g, '.')
-    .replace(sanitizeCharsPattern, '')
-    .replace(/\s+/g, ' ')
+    .replace(/[\s_]+/g, '.')
+    .replace(/[^\p{L}\p{N}().+-]/gu, '')
     .replace(/\.+/g, '.')
-    .trim();
+    .replace(/^\.+|\.+$/g, '');
 }
 
-function buildHDRLabel(hdrType: string | undefined, dvMergeEnabled: boolean | undefined): string {
-  const hdr = (hdrType || '').toUpperCase();
-  if (dvMergeEnabled || hdr.includes('DV')) {
-    return 'DV.HDR';
-  }
-  if (hdr.includes('HDR10')) {
-    return 'HDR10';
-  }
-  if (hdr.includes('HDR')) {
-    return 'HDR';
-  }
-  return '';
+export function buildHDRLabel(hdrType: string | undefined, dvMergeEnabled: boolean | undefined): string {
+  const formats = (hdrType || '').replace(/\b(?:dolby\s*vision|dovi|dv)\b/gi, 'DV')
+    .split(/[./]/).map((format) => format.trim()).filter(Boolean);
+  const hasDV = dvMergeEnabled || formats.includes('DV');
+  return [hasDV ? 'DV' : '', ...formats.filter((format) => format !== 'DV')].filter(Boolean).join('.');
 }
 
 export function buildFilenamePreview(draft: Draft, fallbackTitle: string): string {
-  const title = (draft.title || fallbackTitle || 'Untitled').trim();
+  const original = (draft.title || fallbackTitle || 'Untitled').trim().replace(/_/g, '.');
+  const title = /\bBluRay\b/i.test(original) ? original.replace(/-[@\p{L}\p{N}]{3,}$/u, '') : original;
+  const year = /[ .]((?:18|19|20)\d{2})(?=[ .]|$)/.exec(title);
+  const beforeYear = year ? title.slice(0, year.index).replace(/^[ .-]+|[ .-]+$/g, '') : '';
+  const uhd = /\b(?:ULTRAHD|UHD)\b/i.test(title) ? 'UHD' : '';
+  const name = (beforeYear || title).replace(/\b(?:ULTRAHD|UHD)\b/gi, '').replace(/^[ .-]+|[ .-]+$/g, '');
   const resolution = (draft.video.resolution || '').trim();
-  const videoCodec = normalizeCodecLabel(draft.video.codec || 'UnknownVideo');
+  const videoCodec = (draft.video.codec || '').trim();
   const hdr = buildHDRLabel(draft.video.hdrType, draft.dvMergeEnabled);
   const defaultAudio =
     draft.audio.find((track) => track.selected && track.default) ||
-    draft.audio.find((track) => track.selected) ||
-    draft.audio[0];
+    draft.audio.find((track) => track.selected);
   const defaultAudioCodec = (defaultAudio?.codecLabel || 'UnknownAudio').trim() || 'UnknownAudio';
 
-  const left = [title, resolution].filter(Boolean).join(' - ');
-  const parts = [left, 'BluRay', hdr, videoCodec, defaultAudioCodec].filter(
-    (part) => part.trim().length > 0
-  );
-  return `${sanitizeFilename(parts.join('.'))}.mkv`;
+  const parts = [name, beforeYear && year?.[1], uhd, 'BluRay', 'Remux', hdr, resolution, videoCodec, defaultAudioCodec];
+  return `${sanitizeFilename(parts.filter(Boolean).join('.'))}.mkv`;
 }
 
 function makeTrack(idPrefix: string, name: string, index: number, isDefault: boolean): DraftTrack {
@@ -210,13 +202,14 @@ export function createApiClient(basePath = '/api') {
       );
     },
 
-    async previewFilename(draft: Draft, fallbackTitle: string, token?: string): Promise<string> {
+    async previewFilename(draft: Draft, fallbackTitle: string, token?: string, bdinfoText?: string): Promise<string> {
       const response = await requestJSON<{ filename: string }>(
         `${basePath}/drafts/preview-filename`,
         {
           method: 'POST',
           body: JSON.stringify({
             title: draft.title || fallbackTitle,
+            bdinfoText,
             outputPath: draft.outputDir || '/output',
             enableDV: Boolean(draft.dvMergeEnabled),
             video: {

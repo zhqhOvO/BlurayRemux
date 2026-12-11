@@ -65,8 +65,8 @@ func TestParseExtractsPlaylistAndFrontendFieldsFromTables(t *testing.T) {
 	if parsed.Video.Resolution != "2160p" {
 		t.Fatalf("expected 2160p resolution, got %q", parsed.Video.Resolution)
 	}
-	if parsed.Video.HDRType != "DV.HDR" {
-		t.Fatalf("expected DV.HDR type, got %q", parsed.Video.HDRType)
+	if parsed.Video.HDRType != "HDR10" {
+		t.Fatalf("expected HDR10 on the main video track, got %q", parsed.Video.HDRType)
 	}
 	if !parsed.DVMergeEnabled {
 		t.Fatal("expected DV merge to be enabled when hidden DV enhancement row exists")
@@ -197,7 +197,7 @@ Presentation Graphics           Japanese        30.071 kbps                    �
 	if !reflect.DeepEqual(parsed.SubtitleSourceIndexes, []int{0, 2}) {
 		t.Fatalf("expected visible subtitle source indexes [0 2], got %+v", parsed.SubtitleSourceIndexes)
 	}
-	if parsed.Video.HDRType != "DV.HDR" || !parsed.DVMergeEnabled {
+	if parsed.Video.HDRType != "HDR10" || !parsed.DVMergeEnabled {
 		t.Fatalf("expected hidden DV video row to remain effective, got video=%+v merge=%v", parsed.Video, parsed.DVMergeEnabled)
 	}
 }
@@ -310,8 +310,8 @@ Presentation Graphics           Chinese     �
 	if parsed.Video.Resolution != "2160p" {
 		t.Fatalf("expected 2160p resolution, got %q", parsed.Video.Resolution)
 	}
-	if parsed.Video.HDRType != "DV.HDR" {
-		t.Fatalf("expected DV.HDR type, got %q", parsed.Video.HDRType)
+	if parsed.Video.HDRType != "HDR10" {
+		t.Fatalf("expected HDR10 on the main video track, got %q", parsed.Video.HDRType)
 	}
 	if !reflect.DeepEqual(parsed.AudioLabels, []string{"DTS-HD Master Audio 5.1", "DTS-HD Master Audio 5.1", "普通话"}) {
 		t.Fatalf("expected normalized audio labels, got %+v", parsed.AudioLabels)

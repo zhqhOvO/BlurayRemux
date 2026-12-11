@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -68,6 +69,7 @@ var (
 	multiSpacePattern       = regexp.MustCompile(`\s{2,}`)
 	playlistPattern         = regexp.MustCompile(`(?i)\b(\d{5}\.MPLS)\b`)
 	resolutionPattern       = regexp.MustCompile(`(?i)\b(\d{3,4}p)\b`)
+	videoRangePattern       = regexp.MustCompile(`(?i)\b(?:(Dolby\s*Vision|DoVi|DV)\b|(?:SL-)?HDR(?:\s+Vivid\b|[a-z0-9-]*\+?)|Hybrid Log[- ]Gamma\b|HLG\b|PQ\b|SDR\b)`)
 	audioChannelLayoutRegex = regexp.MustCompile("(?i)^\\d+(?:\\.\\d+)?(?:\\+\\d+\\s+objects)?$")
 )
 
@@ -114,7 +116,7 @@ func Parse(rawText string) (Parsed, error) {
 			inline := strings.TrimSpace(line[len("VIDEO:"):])
 			if inline != "" {
 				videoRows = append(videoRows, videoRow{
-					Codec:       "Video",
+					Codec:       strings.SplitN(inline, "/", 2)[0],
 					Description: inline,
 				})
 				foundField = true
@@ -221,10 +223,7 @@ func Parse(rawText string) (Parsed, error) {
 		parsed.SubtitleSourceIndexes = append(parsed.SubtitleSourceIndexes, i)
 	}
 	if len(videoRows) > 0 {
-		parsed.Video, parsed.DVMergeEnabled = buildVideo(videoRows, normalizedText)
-	} else {
-		parsed.Video.HDRType = inferHDRType(normalizedText, false)
-		parsed.DVMergeEnabled = strings.Contains(strings.ToUpper(normalizedText), "DOLBY VISION")
+		parsed.Video, parsed.DVMergeEnabled = buildVideo(videoRows)
 	}
 
 	return parsed, nil
@@ -279,14 +278,7 @@ func parseVideoTableRow(line string) (videoRow, bool) {
 		return videoRow{}, false
 	}
 
-	row := videoRow{
-		Codec:  columns[0],
-		Hidden: hidden,
-	}
-	if len(columns) > 1 {
-		row.Description = columns[len(columns)-1]
-	}
-	return row, true
+	return videoRow{Codec: columns[0], Description: normalized, Hidden: hidden}, true
 }
 
 func parseAudioTableRow(line string) (audioRow, bool) {
@@ -533,28 +525,24 @@ func isDescriptiveSegment(segment string) bool {
 		strings.Contains(lowered, "sdh")
 }
 
-func buildVideo(rows []videoRow, rawText string) (Video, bool) {
+func buildVideo(rows []videoRow) (Video, bool) {
 	video := Video{
 		Name: "Main Video",
 	}
 	main := pickMainVideoRow(rows)
 	video.Codec = normalizeVideoCodec(main.Codec)
 	video.Resolution = extractResolution(main.Description)
+	video.HDRType = DynamicRangeLabel(main.Description, false)
 
-	dvDetected := strings.Contains(strings.ToUpper(rawText), "DOLBY VISION")
+	dvDetected := strings.HasPrefix(video.HDRType, "DV")
 	for _, row := range rows {
-		upperRow := strings.ToUpper(row.Description + " " + row.Codec)
-		if row.Hidden && strings.Contains(upperRow, "DOLBY VISION") {
-			dvDetected = true
-		}
-		if strings.Contains(upperRow, "DOLBY VISION") {
+		if row.Hidden && strings.HasPrefix(DynamicRangeLabel(row.Description, false), "DV") {
 			dvDetected = true
 		}
 		if video.Resolution == "" {
 			video.Resolution = extractResolution(row.Description)
 		}
 	}
-	video.HDRType = inferHDRType(rawText+" "+main.Description, dvDetected)
 	return video, dvDetected
 }
 
@@ -575,18 +563,19 @@ func extractResolution(description string) string {
 	return ""
 }
 
-func inferHDRType(input string, dvDetected bool) string {
-	upper := strings.ToUpper(input)
-	if dvDetected || strings.Contains(upper, "HDR.DV") || strings.Contains(upper, "DOLBY VISION") {
-		return "DV.HDR"
+func DynamicRangeLabel(description string, includeDV bool) string {
+	var formats []string
+	for _, match := range videoRangePattern.FindAllStringSubmatch(description, -1) {
+		if match[1] != "" {
+			includeDV = true
+		} else if !slices.Contains(formats, match[0]) {
+			formats = append(formats, match[0])
+		}
 	}
-	if strings.Contains(upper, "HDR10") {
-		return "HDR10"
+	if includeDV {
+		formats = append([]string{"DV"}, formats...)
 	}
-	if strings.Contains(upper, "HDR") {
-		return "HDR"
-	}
-	return ""
+	return strings.Join(formats, ".")
 }
 
 func normalizeVideoCodec(value string) string {

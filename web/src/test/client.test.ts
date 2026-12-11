@@ -28,18 +28,19 @@ describe('buildFilenamePreview', () => {
       'Nightcrawler'
     );
 
-    expect(filename).toBe('Nightcrawler - 2160p.BluRay.DV.HDR.HEVC.UnknownAudio.mkv');
+    expect(filename).toBe('Nightcrawler.BluRay.Remux.DV.HDR.2160p.HEVC.UnknownAudio.mkv');
   });
 
-  it('preserves HDR10 in the suggested filename', () => {
+  it('uses UHD and keeps the HDR10+ base label when merging Dolby Vision', () => {
     const filename = buildFilenamePreview(
       {
-        title: 'Suzume no Tojimari',
+        title: 'Suzume no Tojimari 2022 ULTRAHD BluRay 2160p HEVC-sGnB@CHDBits',
+        dvMergeEnabled: true,
         video: {
           name: 'Main Video',
           codec: 'HEVC',
           resolution: '2160p',
-          hdrType: 'HDR10',
+          hdrType: 'HDR10+',
         },
         audio: [
           {
@@ -57,7 +58,7 @@ describe('buildFilenamePreview', () => {
       'Suzume no Tojimari'
     );
 
-    expect(filename).toBe('Suzume no Tojimari - 2160p.BluRay.HDR10.HEVC.DTS-HD.MA.5.1.mkv');
+    expect(filename).toBe('Suzume.no.Tojimari.2022.UHD.BluRay.Remux.DV.HDR10+.2160p.HEVC.DTS-HD.MA.5.1.mkv');
   });
 
   it.each([
@@ -65,19 +66,19 @@ describe('buildFilenamePreview', () => {
       name: 'preserves dts hd ma alias separators exactly as provided',
       title: 'Alien_(1979)',
       codecLabel: 'DTS_HD.MA.5.1',
-      expected: 'Alien.(1979) - 2160p.BluRay.HDR.HEVC.DTS.HD.MA.5.1.mkv',
+      expected: 'Alien.(1979).BluRay.Remux.HDR.2160p.HEVC.DTS.HD.MA.5.1.mkv',
     },
     {
       name: 'preserves side annotation exactly as provided',
       title: 'Nightcrawler',
       codecLabel: 'DD.5.1(side)',
-      expected: 'Nightcrawler - 2160p.BluRay.HDR.HEVC.DD.5.1(side).mkv',
+      expected: 'Nightcrawler.BluRay.Remux.HDR.2160p.HEVC.DD.5.1(side).mkv',
     },
     {
       name: 'uses unknown audio when codec label is empty',
       title: 'Nightcrawler',
       codecLabel: '',
-      expected: 'Nightcrawler - 2160p.BluRay.HDR.HEVC.UnknownAudio.mkv',
+      expected: 'Nightcrawler.BluRay.Remux.HDR.2160p.HEVC.UnknownAudio.mkv',
     },
   ])('$name', ({ title, codecLabel, expected }) => {
     const filename = buildFilenamePreview(

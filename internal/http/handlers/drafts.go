@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/guowanghushifu/mkv-maker/internal/media/bdinfo"
 	"github.com/guowanghushifu/mkv-maker/internal/remux"
 )
 
@@ -25,14 +26,23 @@ func (h *DraftsHandler) PreviewFilename(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	var draft remux.Draft
-	if !decodeJSONBodyLimited(w, r, draftPreviewBodyLimit, &draft) {
+	var req struct {
+		remux.Draft
+		BDInfoText string `json:"bdinfoText"`
+	}
+	if !decodeJSONBodyLimited(w, r, bdinfoBodyLimit+draftPreviewBodyLimit, &req) {
 		return
+	}
+	if req.BDInfoText != "" {
+		if parsed, err := bdinfo.Parse(req.BDInfoText); err == nil {
+			req.Video.HDRType = parsed.Video.HDRType
+			req.EnableDV = req.EnableDV && parsed.DVMergeEnabled
+		}
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(previewFilenameResponse{
-		Filename: remux.BuildFilename(draft),
+		Filename: remux.BuildFilename(req.Draft),
 	}); err != nil {
 		http.Error(w, "failed to encode response", http.StatusInternalServerError)
 	}

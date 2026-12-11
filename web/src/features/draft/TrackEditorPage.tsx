@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { DragEvent } from 'react';
+import { buildHDRLabel } from '../../api/client';
 import type { Draft, DraftTrack } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Switch } from '../../components/Switch';
@@ -47,6 +48,7 @@ export function TrackEditorPage({
   onNext,
 }: TrackEditorPageProps) {
   const text = getMessages(locale);
+  const hdrLabel = buildHDRLabel(draft.video.hdrType, draft.dvMergeEnabled);
   const dragRef = useRef<{ group: TrackGroup; trackId: string } | null>(null);
   const [dropTarget, setDropTarget] = useState<{ group: TrackGroup; trackId: string } | null>(null);
 
@@ -292,7 +294,7 @@ export function TrackEditorPage({
             </div>
             <p className="editor-meta-line">
               {text.editor.videoSourceAttributes}: {draft.video.codec} / {draft.video.resolution}
-              {draft.video.hdrType ? ` / ${draft.video.hdrType}` : ''}
+              {hdrLabel ? ` / ${hdrLabel}` : ''}
             </p>
           </article>
         </div>

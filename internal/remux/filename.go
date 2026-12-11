@@ -4,6 +4,8 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+
+	"github.com/guowanghushifu/mkv-maker/internal/media/bdinfo"
 )
 
 func BuildFilename(d Draft) string {
@@ -12,10 +14,14 @@ func BuildFilename(d Draft) string {
 		audioLabel = track.CodecLabel
 	}
 
-	raw := stripReleaseGroupSuffix(d.Title)
+	raw := strings.ReplaceAll(stripReleaseGroupSuffix(d.Title), "_", ".")
 	name, year := splitNameYear(raw)
-	region := extractRegionVersion(raw)
-	hdr := hdrSegment(d.Video.HDRType, d.EnableDV)
+	region := ""
+	if regionVersionPattern.MatchString(raw) {
+		region = "UHD"
+		name = strings.Trim(regionVersionPattern.ReplaceAllString(name, ""), " .-_")
+	}
+	hdr := bdinfo.DynamicRangeLabel(d.Video.HDRType, d.EnableDV)
 
 	segments := []string{name, year, region, "BluRay", "Remux", hdr, d.Video.Resolution, d.Video.Codec, audioLabel}
 	joined := strings.Join(compact(segments), ".")
@@ -39,28 +45,6 @@ func splitNameYear(title string) (string, string) {
 }
 
 var regionVersionPattern = regexp.MustCompile(`(?i)\b(ULTRAHD|UHD)\b`)
-
-func extractRegionVersion(title string) string {
-	return regionVersionPattern.FindString(title)
-}
-
-func hdrSegment(hdrType string, enableDV bool) string {
-	upper := strings.ToUpper(strings.TrimSpace(hdrType))
-	if enableDV || isDolbyVision(upper) {
-		return "DV"
-	}
-	if strings.Contains(upper, "HDR") {
-		return "HDR10"
-	}
-	return ""
-}
-
-func isDolbyVision(upper string) bool {
-	return strings.Contains(upper, "DV") ||
-		strings.Contains(upper, "DOVI") ||
-		strings.Contains(upper, "DOLBY VISION") ||
-		strings.Contains(upper, "DOLBYVISION")
-}
 
 func stripReleaseGroupSuffix(title string) string {
 	index := strings.LastIndex(title, "-")

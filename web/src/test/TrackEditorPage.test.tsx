@@ -145,10 +145,11 @@ describe('TrackEditorPage', () => {
     expect(container.querySelector('.track-editor-table .col-drag')).toHaveClass('col-drag');
   });
 
-  it('renders dolby vision video attributes directly from the unified DV.HDR hdrType', () => {
-    render(<TrackEditorPage locale="en" draft={createDraft()} onChange={vi.fn()} />);
+  it('shows both Dolby Vision and the reported base format in the video attributes', () => {
+    const draft = createDraft();
+    render(<TrackEditorPage locale="en" draft={{ ...draft, dvMergeEnabled: true, video: { ...draft.video, hdrType: 'HDR10+' } }} onChange={vi.fn()} />);
 
-    expect(screen.getByText(/video source attributes: hevc \/ 2160p \/ dv\.hdr/i)).toBeInTheDocument();
+    expect(screen.getByText(/video source attributes: hevc \/ 2160p \/ dv\.hdr10\+/i)).toBeInTheDocument();
     expect(screen.queryByText(/video source attributes: hevc \/ 2160p \/ hdr\.dv/i)).not.toBeInTheDocument();
   });
 
